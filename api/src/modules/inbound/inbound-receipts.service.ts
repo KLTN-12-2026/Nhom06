@@ -35,6 +35,8 @@ export interface InboundReceiptSummaryResponse {
   receiptDate: string;
   status: string;
   notes: string | null;
+  supplierInvoiceNo: string | null;
+  delivererName: string | null;
   supplier: {
     id: string;
     code: string;
@@ -116,12 +118,19 @@ interface StockMovementRecordInput {
 
 const MAX_RECEIPT_NO_RETRIES = 5;
 
+function normalizeOptionalText(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
+}
+
 const RECEIPT_DETAIL_SELECT = {
   id: true,
   receiptNo: true,
   receiptDate: true,
   status: true,
   notes: true,
+  supplierInvoiceNo: true,
+  delivererName: true,
   confirmedAt: true,
   createdAt: true,
   updatedAt: true,
@@ -182,6 +191,8 @@ function toReceiptSummary(
     receiptDate: formatUtcDate(record.receiptDate),
     status: record.status,
     notes: record.notes,
+    supplierInvoiceNo: record.supplierInvoiceNo,
+    delivererName: record.delivererName,
     supplier: record.supplier,
     creator: record.creator,
     confirmer: record.confirmer,
@@ -364,6 +375,8 @@ export class InboundReceiptsService {
               receiptDate: receiptDateUtc,
               status: 'draft',
               createdBy: actorUserId,
+              supplierInvoiceNo: normalizeOptionalText(effectiveDto.supplierInvoiceNo),
+              delivererName: normalizeOptionalText(effectiveDto.delivererName),
               notes: dto.notes ?? null,
               items: {
                 create: normalizedItems.map((item, idx) => ({
@@ -471,6 +484,8 @@ export class InboundReceiptsService {
         data: {
           supplierId: effectiveDto.supplierId,
           receiptDate: receiptDateUtc,
+          supplierInvoiceNo: normalizeOptionalText(effectiveDto.supplierInvoiceNo),
+          delivererName: normalizeOptionalText(effectiveDto.delivererName),
           notes: effectiveDto.notes ?? null,
           items: {
             create: normalizedItems.map((item, idx) => {

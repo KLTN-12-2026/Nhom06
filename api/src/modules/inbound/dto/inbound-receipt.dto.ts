@@ -11,6 +11,7 @@ import {
   IsUUID,
   Matches,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -101,6 +102,28 @@ export class CreateInboundReceiptDto {
   @IsString({ message: 'Ngày chứng từ không hợp lệ' })
   @Matches(ISO_DATE_PATTERN, { message: 'Ngày chứng từ phải có định dạng YYYY-MM-DD' })
   receiptDate!: string;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    maxLength: 50,
+    description: 'Số hóa đơn hoặc chứng từ của nhà cung cấp',
+  })
+  @IsOptional()
+  @Transform(trimOptionalToNull)
+  @IsString({ message: 'Số hóa đơn nhà cung cấp không hợp lệ' })
+  @MaxLength(50, { message: 'Số hóa đơn nhà cung cấp không được quá 50 ký tự' })
+  supplierInvoiceNo?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    maxLength: 120,
+    description: 'Họ tên người giao hàng',
+  })
+  @IsOptional()
+  @Transform(trimOptionalToNull)
+  @IsString({ message: 'Người giao hàng không hợp lệ' })
+  @MaxLength(120, { message: 'Người giao hàng không được quá 120 ký tự' })
+  delivererName?: string | null;
 
   @ApiPropertyOptional({ nullable: true, description: 'Ghi chú phiếu nhập' })
   @IsOptional()

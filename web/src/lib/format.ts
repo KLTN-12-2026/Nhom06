@@ -92,6 +92,100 @@ export function formatCurrency(
   return withSuffix ? `${formatted} đ` : formatted;
 }
 
+const VIETNAMESE_DIGIT_WORDS = [
+  'không',
+  'một',
+  'hai',
+  'ba',
+  'bốn',
+  'năm',
+  'sáu',
+  'bảy',
+  'tám',
+  'chín',
+] as const;
+
+const VIETNAMESE_GROUP_SCALES = ['', 'nghìn', 'triệu', 'tỷ', 'nghìn tỷ'] as const;
+
+function readVietnameseThreeDigits(value: number, readLeadingZeros: boolean): string[] {
+  const hundreds = Math.floor(value / 100);
+  const tens = Math.floor((value % 100) / 10);
+  const units = value % 10;
+  const words: string[] = [];
+
+  if (hundreds > 0) {
+    words.push(VIETNAMESE_DIGIT_WORDS[hundreds], 'trăm');
+  } else if (readLeadingZeros && value > 0) {
+    words.push('không', 'trăm');
+  }
+
+  if (tens > 1) {
+    words.push(VIETNAMESE_DIGIT_WORDS[tens], 'mươi');
+    if (units === 1) {
+      words.push('mốt');
+    } else if (units === 4) {
+      words.push('tư');
+    } else if (units === 5) {
+      words.push('lăm');
+    } else if (units > 0) {
+      words.push(VIETNAMESE_DIGIT_WORDS[units]);
+    }
+  } else if (tens === 1) {
+    words.push('mười');
+    if (units === 5) {
+      words.push('lăm');
+    } else if (units > 0) {
+      words.push(VIETNAMESE_DIGIT_WORDS[units]);
+    }
+  } else if (units > 0) {
+    if (hundreds > 0 || readLeadingZeros) {
+      words.push('linh');
+    }
+    words.push(VIETNAMESE_DIGIT_WORDS[units]);
+  }
+
+  return words;
+}
+
+/** Đọc số tiền VNĐ, làm tròn đến đồng và viết hoa chữ cái đầu. */
+export function formatVndInWords(amount: string | number): string {
+  const parsed = typeof amount === 'number' ? amount : Number(amount);
+  if (!Number.isFinite(parsed)) {
+    return 'Không đồng';
+  }
+
+  const rounded = Math.round(parsed);
+  if (rounded === 0) {
+    return 'Không đồng';
+  }
+
+  const isNegative = rounded < 0;
+  let remaining = Math.abs(rounded);
+  const groups: number[] = [];
+  while (remaining > 0) {
+    groups.push(remaining % 1000);
+    remaining = Math.floor(remaining / 1000);
+  }
+
+  const highestGroupIndex = groups.length - 1;
+  const words: string[] = isNegative ? ['âm'] : [];
+  for (let index = highestGroupIndex; index >= 0; index -= 1) {
+    const group = groups[index];
+    if (group === 0) {
+      continue;
+    }
+    words.push(...readVietnameseThreeDigits(group, index < highestGroupIndex && group < 100));
+    const scale = VIETNAMESE_GROUP_SCALES[index];
+    if (scale) {
+      words.push(scale);
+    }
+  }
+
+  words.push('đồng');
+  const result = words.join(' ');
+  return `${result.charAt(0).toUpperCase()}${result.slice(1)}`;
+}
+
 /**
  * Định dạng tiền VNĐ rút gọn cho KPI Dashboard (vd: 103.000.000 → "103" + "triệu đ").
  */
