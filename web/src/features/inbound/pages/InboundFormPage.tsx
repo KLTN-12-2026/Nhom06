@@ -37,6 +37,10 @@ const inboundFormSchema = z
   .object({
     supplierId: z.string().min(1, 'Vui lòng chọn nhà cung cấp'),
     receiptDate: z.string().regex(ISO_DATE_REGEX, 'Vui lòng chọn ngày chứng từ hợp lệ'),
+    supplierInvoiceNo: z
+      .string()
+      .max(50, 'Số hóa đơn nhà cung cấp không được quá 50 ký tự'),
+    delivererName: z.string().max(120, 'Người giao hàng không được quá 120 ký tự'),
     notes: z.string(),
     items: z.array(inboundItemSchema).min(1, 'Phiếu nhập phải có ít nhất 1 dòng hàng'),
   })
@@ -147,6 +151,8 @@ export function InboundFormPage({ mode }: InboundFormPageProps) {
     defaultValues: {
       supplierId: '',
       receiptDate: getTodayIsoVn(),
+      supplierInvoiceNo: '',
+      delivererName: '',
       notes: '',
       items: [{ ...EMPTY_LINE }],
     },
@@ -169,6 +175,8 @@ export function InboundFormPage({ mode }: InboundFormPageProps) {
     form.reset({
       supplierId: receiptQuery.data.supplier.id,
       receiptDate: receiptQuery.data.receiptDate,
+      supplierInvoiceNo: receiptQuery.data.supplierInvoiceNo ?? '',
+      delivererName: receiptQuery.data.delivererName ?? '',
       notes: receiptQuery.data.notes ?? '',
       items: receiptQuery.data.items.map((item) => ({
         productId: item.productId,
@@ -241,6 +249,8 @@ export function InboundFormPage({ mode }: InboundFormPageProps) {
     const payload = {
       supplierId: values.supplierId,
       receiptDate: values.receiptDate,
+      supplierInvoiceNo: values.supplierInvoiceNo.trim() || null,
+      delivererName: values.delivererName.trim() || null,
       notes: values.notes.trim() || null,
       items: values.items.map((item) => ({
         productId: item.productId,
@@ -432,6 +442,52 @@ export function InboundFormPage({ mode }: InboundFormPageProps) {
                 disabled
                 className="bg-[var(--surface-muted)] text-[var(--text-muted)]"
               />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="supplierInvoiceNo">Số hóa đơn nhà cung cấp</Label>
+              <Input
+                id="supplierInvoiceNo"
+                placeholder="Số hóa đơn hoặc chứng từ (tùy chọn)"
+                maxLength={50}
+                aria-invalid={errors.supplierInvoiceNo ? 'true' : undefined}
+                aria-describedby={
+                  errors.supplierInvoiceNo ? 'supplierInvoiceNo-error' : undefined
+                }
+                {...register('supplierInvoiceNo')}
+              />
+              {errors.supplierInvoiceNo && (
+                <p
+                  id="supplierInvoiceNo-error"
+                  role="alert"
+                  className="text-xs text-[var(--risk-critical-fg)]"
+                >
+                  {errors.supplierInvoiceNo.message}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="delivererName">Người giao hàng</Label>
+              <Input
+                id="delivererName"
+                placeholder="Họ và tên người giao hàng (tùy chọn)"
+                maxLength={120}
+                aria-invalid={errors.delivererName ? 'true' : undefined}
+                aria-describedby={errors.delivererName ? 'delivererName-error' : undefined}
+                {...register('delivererName')}
+              />
+              {errors.delivererName && (
+                <p
+                  id="delivererName-error"
+                  role="alert"
+                  className="text-xs text-[var(--risk-critical-fg)]"
+                >
+                  {errors.delivererName.message}
+                </p>
+              )}
             </div>
           </div>
 
