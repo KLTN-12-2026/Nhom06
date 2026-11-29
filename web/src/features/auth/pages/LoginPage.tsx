@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { ApiError } from '@/lib/api';
 import { clearSessionExpiredFlag, isSessionExpiredFlagged } from '@/lib/auth';
 import { useAuth } from '../hooks';
+import { CENTRAL_WAREHOUSE_NAME } from '@/lib/company';
 
 const loginSchema = z.object({
   username: z.string().trim().min(1, 'Vui lòng nhập tên đăng nhập'),
@@ -75,7 +76,7 @@ export function LoginPage() {
           </span>
           <div className="leading-tight">
             <div className="text-sm font-semibold">Quản lý kho</div>
-            <div className="text-xs text-white/60">Kho trung tâm Đà Nẵng</div>
+            <div className="text-xs text-white/60">{CENTRAL_WAREHOUSE_NAME}</div>
           </div>
         </div>
       </header>
