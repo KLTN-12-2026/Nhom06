@@ -7,6 +7,7 @@ import { useProposalsSummaryQuery } from '@/features/proposals/hooks';
 import { cn } from '@/lib/utils';
 import { ALL_NAV_ITEMS, filterNavGroups } from './navigation';
 import { type PageHeaderConfig, PageHeaderContext } from './page-header-context';
+import { CENTRAL_WAREHOUSE_NAME } from '@/lib/company';
 
 export function AppLayout() {
   const location = useLocation();
@@ -63,7 +64,7 @@ export function AppLayout() {
       <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:bg-[var(--brand)] lg:text-[var(--brand-fg)]">
         <div className="border-b border-white/10 px-5 py-5">
           <div className="text-lg font-semibold leading-tight">Quản lý kho</div>
-          <div className="mt-0.5 text-xs text-white/60">Kho trung tâm Đà Nẵng</div>
+          <div className="mt-0.5 text-xs text-white/60">{CENTRAL_WAREHOUSE_NAME}</div>
         </div>
 
         <nav className="flex-1 overflow-y-auto py-4" aria-label="Điều hướng chính">
@@ -139,7 +140,7 @@ export function AppLayout() {
       >
         <div className="px-4 py-3">
           <div className="text-base font-semibold leading-tight">Quản lý kho</div>
-          <div className="mt-0.5 text-xs text-white/60">Kho trung tâm Đà Nẵng</div>
+          <div className="mt-0.5 text-xs text-white/60">{CENTRAL_WAREHOUSE_NAME}</div>
         </div>
 
         <nav
