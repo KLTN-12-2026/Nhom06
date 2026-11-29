@@ -168,6 +168,8 @@ describe('InboundFormPage (AC10 + T-024)', () => {
 
     // Điền đầy đủ và sửa tay HSD vẫn hợp lệ → gửi POST không kèm unitCost
     await user.selectOptions(screen.getByLabelText('Nhà cung cấp'), 'sup-1');
+    await user.type(screen.getByLabelText('Số hóa đơn nhà cung cấp'), 'HD-261122-01');
+    await user.type(screen.getByLabelText('Người giao hàng'), 'Nguyễn Văn Giao');
     await user.type(screen.getByLabelText('Mã lô dòng 1'), ' l26112201 ');
     await user.clear(expiryRow1);
     await user.type(expiryRow1, '2027-06-30');
@@ -181,6 +183,8 @@ describe('InboundFormPage (AC10 + T-024)', () => {
     expect(postSpy).toHaveBeenCalledWith({
       supplierId: 'sup-1',
       receiptDate: '2026-11-22',
+      supplierInvoiceNo: 'HD-261122-01',
+      delivererName: 'Nguyễn Văn Giao',
       notes: null,
       items: [
         {
@@ -245,6 +249,8 @@ describe('InboundFormPage (AC10 + T-024)', () => {
     expect(postSpy).toHaveBeenCalledWith({
       supplierId: 'sup-1',
       receiptDate: '2026-11-22',
+      supplierInvoiceNo: null,
+      delivererName: null,
       notes: null,
       items: [
         {
@@ -292,6 +298,8 @@ describe('InboundFormPage (AC10 + T-024)', () => {
             receiptDate: '2026-11-22',
             status: 'draft',
             notes: null,
+            supplierInvoiceNo: 'HD-EDIT-01',
+            delivererName: 'Trần Thị Giao',
             supplier: { id: 'sup-1', code: 'NCC001', name: 'Công ty CP Sữa Việt Nam — CN Đà Nẵng' },
             creator: { id: 'u-admin', fullName: 'Phan Thanh Đức' },
             confirmer: null,
@@ -326,6 +334,8 @@ describe('InboundFormPage (AC10 + T-024)', () => {
     });
 
     expect(screen.queryByLabelText('Đơn giá dòng 1')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Số hóa đơn nhà cung cấp')).toHaveValue('HD-EDIT-01');
+    expect(screen.getByLabelText('Người giao hàng')).toHaveValue('Trần Thị Giao');
 
     const qtyInput = screen.getByLabelText('Số lượng dòng 1');
     await user.clear(qtyInput);
@@ -336,6 +346,12 @@ describe('InboundFormPage (AC10 + T-024)', () => {
       expect(screen.getByText('Trang chi tiết phiếu')).toBeInTheDocument();
     });
     expect(putSpy).toHaveBeenCalledTimes(1);
+    expect(putSpy.mock.calls[0][0]).toEqual(
+      expect.objectContaining({
+        supplierInvoiceNo: 'HD-EDIT-01',
+        delivererName: 'Trần Thị Giao',
+      }),
+    );
     expect(putSpy.mock.calls[0][0].items[0]).toEqual({
       productId: 'prod-1',
       lotCode: 'L26112201',

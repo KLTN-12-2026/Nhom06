@@ -1,0 +1,193 @@
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
+.print-page,
+.print-page-state {
+  min-height: 100vh;
+  background: #eeeeee;
+  color: #000000;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.print-page-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-size: 13pt;
+}
+
+.print-toolbar {
+  display: flex;
+  width: 180mm;
+  gap: 10px;
+  margin: 0 auto;
+  padding: 14px 0;
+}
+
+.print-toolbar button,
+.print-toolbar a {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #000000;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #000000;
+  padding: 6px 16px;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.print-paper {
+  box-sizing: border-box;
+  width: 180mm;
+  min-height: 267mm;
+  margin: 0 auto 24px;
+  background: #ffffff;
+  color: #000000;
+  padding: 0;
+  font-family: 'Times New Roman', Tinos, 'Liberation Serif', Times, serif;
+  font-size: 12pt;
+  line-height: 1.35;
+}
+
+.print-paper p {
+  margin: 2px 0;
+}
+
+.print-document-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48mm;
+  gap: 12mm;
+}
+
+.print-form-info {
+  text-align: center;
+}
+
+.print-title-block {
+  margin: 6mm 0 5mm;
+  text-align: center;
+}
+
+.print-title-block h1 {
+  margin: 0 0 2mm;
+  font-size: 18pt;
+  line-height: 1.2;
+}
+
+.print-receipt-meta {
+  margin-bottom: 4mm;
+}
+
+.print-receipt-meta p {
+  margin: 1.5mm 0;
+}
+
+.print-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.print-table th,
+.print-table td {
+  border: 1px solid #000000;
+  padding: 1.5mm;
+  vertical-align: middle;
+  overflow-wrap: break-word;
+}
+
+.print-table th {
+  text-align: center;
+  font-weight: 700;
+}
+
+.print-table .print-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.print-table .print-center {
+  text-align: center;
+}
+
+.print-item-detail {
+  display: block;
+  margin-top: 1mm;
+  font-size: 12pt;
+}
+
+.print-table-total td {
+  font-weight: 700;
+}
+
+.print-after-table {
+  margin-top: 3mm;
+}
+
+.print-signature-section {
+  break-inside: avoid;
+  margin-top: 6mm;
+}
+
+.print-sign-date {
+  text-align: right;
+}
+
+.print-signatures {
+  display: grid;
+  margin-top: 3mm;
+  gap: 2mm;
+  text-align: center;
+}
+
+.print-signatures-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.print-signatures-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.print-signature {
+  display: flex;
+  min-height: 38mm;
+  flex-direction: column;
+  align-items: center;
+}
+
+.print-signature em {
+  display: block;
+  font-weight: 400;
+}
+
+.print-signature span {
+  margin-top: auto;
+  font-weight: 600;
+}
+
+@media print {
+  html,
+  body,
+  #root,
+  .print-page {
+    min-height: auto;
+    background: #ffffff;
+  }
+
+  .print-toolbar {
+    display: none;
+  }
+
+  .print-paper {
+    width: auto;
+    min-height: auto;
+    margin: 0;
+  }
+}
