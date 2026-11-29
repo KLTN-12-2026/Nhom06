@@ -46,6 +46,11 @@ const InboundListPage = lazy(() =>
     default: m.InboundListPage,
   })),
 );
+const InboundPrintPage = lazy(() =>
+  import('@/features/inbound/pages/InboundPrintPage').then((m) => ({
+    default: m.InboundPrintPage,
+  })),
+);
 const InventoryLotsPage = lazy(() =>
   import('@/features/inventory/pages/InventoryLotsPage').then((m) => ({
     default: m.InventoryLotsPage,
@@ -95,6 +100,11 @@ const OutboundDetailPage = lazy(() =>
 const OutboundListPage = lazy(() =>
   import('@/features/outbound/pages/OutboundListPage').then((m) => ({
     default: m.OutboundListPage,
+  })),
+);
+const OutboundPrintPage = lazy(() =>
+  import('@/features/outbound/pages/OutboundPrintPage').then((m) => ({
+    default: m.OutboundPrintPage,
   })),
 );
 const ProductsPage = lazy(() =>
@@ -196,6 +206,22 @@ const router = createBrowserRouter([
   {
     path: '/login',
     element: <LoginPage />,
+  },
+  {
+    path: '/inbound/:id/print',
+    element: (
+      <ProtectedRoute requiredPermission="inbound.read">
+        {withSuspense(<InboundPrintPage />)}
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/outbound/:id/print',
+    element: (
+      <ProtectedRoute requiredPermission="outbound.read">
+        {withSuspense(<OutboundPrintPage />)}
+      </ProtectedRoute>
+    ),
   },
   {
     path: '/',
