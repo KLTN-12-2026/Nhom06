@@ -86,6 +86,9 @@ services:
     restart: unless-stopped
     environment:
       VITE_API_URL: http://localhost:${API_PORT:-3000}/api
+      # Để trống thì web dùng tên mẫu trong web/src/lib/company.ts
+      VITE_COMPANY_NAME: ${VITE_COMPANY_NAME:-}
+      VITE_WAREHOUSE_NAME: ${VITE_WAREHOUSE_NAME:-}
     ports:
       - "${WEB_PORT:-5173}:5173"
     volumes:
