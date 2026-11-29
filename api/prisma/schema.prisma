@@ -208,17 +208,19 @@ model Agency {
 // ============================================================================
 
 model InboundReceipt {
-  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  receiptNo   String    @unique @map("receipt_no") @db.VarChar(50)
-  supplierId  String    @map("supplier_id") @db.Uuid
-  receiptDate DateTime  @map("receipt_date") @db.Date
-  status      String    @default("draft") @db.VarChar(20)
-  createdBy   String    @map("created_by") @db.Uuid
-  confirmedBy String?   @map("confirmed_by") @db.Uuid
-  confirmedAt DateTime? @map("confirmed_at") @db.Timestamptz(6)
-  notes       String?   @db.Text
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  receiptNo         String    @unique @map("receipt_no") @db.VarChar(50)
+  supplierId        String    @map("supplier_id") @db.Uuid
+  receiptDate       DateTime  @map("receipt_date") @db.Date
+  supplierInvoiceNo String?   @map("supplier_invoice_no") @db.VarChar(50)
+  delivererName     String?   @map("deliverer_name") @db.VarChar(120)
+  status            String    @default("draft") @db.VarChar(20)
+  createdBy         String    @map("created_by") @db.Uuid
+  confirmedBy       String?   @map("confirmed_by") @db.Uuid
+  confirmedAt       DateTime? @map("confirmed_at") @db.Timestamptz(6)
+  notes             String?   @db.Text
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   supplier  Supplier             @relation(fields: [supplierId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   creator   User                 @relation("InboundReceiptCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)

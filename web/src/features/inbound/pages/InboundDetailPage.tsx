@@ -58,7 +58,18 @@ export function InboundDetailPage() {
       return undefined;
     }
     if (receipt.status !== 'draft') {
-      return <InboundStatusBadge status={receipt.status} />;
+      return (
+        <>
+          {receipt.status === 'confirmed' && (
+            <Button type="button" variant="secondary" asChild>
+              <a href={`/inbound/${receipt.id}/print`} target="_blank" rel="noreferrer">
+                In phiếu
+              </a>
+            </Button>
+          )}
+          <InboundStatusBadge status={receipt.status} />
+        </>
+      );
     }
     return (
       <>
@@ -303,6 +314,18 @@ export function InboundDetailPage() {
                 <dt className="col-span-5 text-[var(--text-muted)]">Ngày chứng từ</dt>
                 <dd className="col-span-7 min-w-0 tabular-nums text-[var(--text)]">
                   {formatDate(receipt.receiptDate)}
+                </dd>
+              </div>
+              <div className="grid grid-cols-12 gap-2">
+                <dt className="col-span-5 text-[var(--text-muted)]">Số hóa đơn NCC</dt>
+                <dd className="col-span-7 min-w-0 break-words text-[var(--text)]">
+                  {receipt.supplierInvoiceNo || 'Chưa có'}
+                </dd>
+              </div>
+              <div className="grid grid-cols-12 gap-2">
+                <dt className="col-span-5 text-[var(--text-muted)]">Người giao hàng</dt>
+                <dd className="col-span-7 min-w-0 break-words text-[var(--text)]">
+                  {receipt.delivererName || 'Chưa có'}
                 </dd>
               </div>
               <div className="grid grid-cols-12 gap-2">

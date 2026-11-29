@@ -66,6 +66,13 @@ export function OutboundDetailPage() {
                 <Link to={`/orders/${receipt.order.id}`}>Xem đơn {receipt.order.orderNo}</Link>
               </Button>
             )}
+            {receipt.status === 'confirmed' && (
+              <Button variant="secondary" asChild>
+                <a href={`/outbound/${receipt.id}/print`} target="_blank" rel="noreferrer">
+                  In phiếu
+                </a>
+              </Button>
+            )}
             <OutboundStatusBadge status={receipt.status} />
           </div>
         }

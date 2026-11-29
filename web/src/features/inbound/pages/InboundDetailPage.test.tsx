@@ -15,6 +15,8 @@ const DRAFT_RECEIPT: InboundReceiptDetail = {
   receiptDate: '2026-11-22',
   status: 'draft',
   notes: 'Hàng về chiều nay, chờ kiểm đếm',
+  supplierInvoiceNo: 'HD-261122-01',
+  delivererName: 'Nguyễn Văn Giao',
   supplier: { id: 'sup-1', code: 'NCC001', name: 'Công ty TNHH Mondelez Kinh Đô' },
   creator: { id: 'u-staff', fullName: 'Trương Thành Lê' },
   confirmer: null,
@@ -54,6 +56,8 @@ const DRAFT_RECEIPT_NO_MONEY: InboundReceiptDetail = {
   receiptDate: '2026-11-22',
   status: 'draft',
   notes: 'Hàng về chiều nay, chờ kiểm đếm',
+  supplierInvoiceNo: null,
+  delivererName: null,
   supplier: { id: 'sup-1', code: 'NCC001', name: 'Công ty TNHH Mondelez Kinh Đô' },
   creator: { id: 'u-staff', fullName: 'Trương Thành Lê' },
   confirmer: null,
@@ -144,6 +148,8 @@ describe('InboundDetailPage (AC10)', () => {
     expect(screen.getByRole('columnheader', { name: 'Thành tiền' })).toBeInTheDocument();
     expect(screen.getByText('320.000')).toBeInTheDocument();
     expect(screen.getByText('78.720.000 đ')).toBeInTheDocument();
+    expect(screen.getByText('HD-261122-01')).toBeInTheDocument();
+    expect(screen.getByText('Nguyễn Văn Giao')).toBeInTheDocument();
 
     expect(screen.queryByRole('link', { name: 'Sửa phiếu' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Hủy phiếu' })).not.toBeInTheDocument();
@@ -160,6 +166,10 @@ describe('InboundDetailPage (AC10)', () => {
       expect(screen.getByText('Đã xác nhận phiếu PN2611220001. Tồn kho đã cập nhật.')).toBeInTheDocument();
     });
     expect(screen.queryByRole('button', { name: 'Xác nhận nhập kho' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'In phiếu' })).toHaveAttribute(
+      'href',
+      '/inbound/rec-1/print',
+    );
   });
 
   it('ẩn toàn bộ nút sửa/hủy/xác nhận khi phiếu đã ở trạng thái confirmed kể cả với nhân viên đủ quyền', async () => {
@@ -190,6 +200,7 @@ describe('InboundDetailPage (AC10)', () => {
     expect(screen.queryByRole('link', { name: 'Sửa phiếu' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Hủy phiếu' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Xác nhận nhập kho' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'In phiếu' })).toBeInTheDocument();
   });
 
   it('khi xác nhận gặp lỗi 409 thì báo lỗi và tải lại phiếu', async () => {
