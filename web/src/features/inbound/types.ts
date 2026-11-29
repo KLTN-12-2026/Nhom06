@@ -24,6 +24,8 @@ export interface InboundReceiptSummary {
   receiptDate: string;
   status: InboundReceiptStatus;
   notes: string | null;
+  supplierInvoiceNo: string | null;
+  delivererName: string | null;
   supplier: InboundSupplierRef;
   creator: InboundUserRef;
   confirmer: InboundUserRef | null;
@@ -81,6 +83,8 @@ export interface InboundReceiptItemPayload {
 export interface SaveInboundReceiptPayload {
   supplierId: string;
   receiptDate: string;
+  supplierInvoiceNo?: string | null;
+  delivererName?: string | null;
   notes?: string | null;
   items: InboundReceiptItemPayload[];
 }
