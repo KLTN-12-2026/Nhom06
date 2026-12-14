@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -9,6 +10,7 @@ describe('AuthService', () => {
   let txMock: {
     user: { update: jest.Mock };
     auditLog: { create: jest.Mock };
+    refreshToken: { create: jest.Mock; updateMany: jest.Mock };
   };
   let prismaMock: {
     user: { findUnique: jest.Mock; update: jest.Mock };
@@ -24,6 +26,10 @@ describe('AuthService', () => {
       },
       auditLog: {
         create: jest.fn(),
+      },
+      refreshToken: {
+        create: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };
     prismaMock = {
@@ -42,6 +48,7 @@ describe('AuthService', () => {
     service = new AuthService(
       prismaMock as unknown as PrismaService,
       jwtServiceMock as unknown as JwtService,
+      { get: jest.fn((_key: string, fallback?: unknown) => fallback) } as unknown as ConfigService,
     );
   });
 
@@ -95,7 +102,14 @@ describe('AuthService', () => {
       }),
     });
     expect(JSON.stringify(txMock.auditLog.create.mock.calls[0][0])).not.toContain('123456');
+    // Refresh token sinh ngẫu nhiên, lưu SHA-256 (không lưu token gốc) kèm token_version hiện tại
+    expect(result.refreshToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const storedRefresh = txMock.refreshToken.create.mock.calls[0][0].data;
+    expect(storedRefresh.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(storedRefresh.tokenHash).not.toBe(result.refreshToken);
+    expect(storedRefresh).toMatchObject({ userId: 'u-1', tokenVersion: 2 });
     expect(result).toEqual({
+      refreshToken: expect.any(String),
       accessToken: 'signed-jwt-token',
       user: {
         id: 'u-1',
@@ -218,14 +232,18 @@ describe('AuthService', () => {
     expect(auditPayload).not.toContain(passwordHash);
   });
 
-  it('logout tăng token_version của người dùng để vô hiệu token cũ', async () => {
-    prismaMock.user.update.mockResolvedValue({});
+  it('logout tăng token_version và thu hồi mọi refresh token của người dùng', async () => {
+    txMock.user.update.mockResolvedValue({});
 
     await service.logout('u-1');
 
-    expect(prismaMock.user.update).toHaveBeenCalledWith({
+    expect(txMock.user.update).toHaveBeenCalledWith({
       where: { id: 'u-1' },
       data: { tokenVersion: { increment: 1 } },
+    });
+    expect(txMock.refreshToken.updateMany).toHaveBeenCalledWith({
+      where: { userId: 'u-1', revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
     });
   });
 

@@ -31,7 +31,18 @@ export class EnvironmentVariables {
 
   @IsOptional()
   @IsString()
-  JWT_EXPIRES_IN?: string = '8h';
+  JWT_EXPIRES_IN?: string = '15m';
+
+  /** Số ngày refresh token (cookie httpOnly) còn hiệu lực */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  REFRESH_TOKEN_TTL_DAYS?: number = 7;
+
+  /** true khi chạy qua HTTPS: cookie refresh token chỉ gửi qua kết nối mã hóa */
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  COOKIE_SECURE?: 'true' | 'false' = 'false';
 
   @IsString()
   @IsNotEmpty()
