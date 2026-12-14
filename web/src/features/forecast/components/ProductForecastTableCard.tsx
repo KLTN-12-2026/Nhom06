@@ -49,7 +49,7 @@ export function ProductForecastTableCard({
                 <TableRow className="bg-[var(--surface-muted)] hover:bg-[var(--surface-muted)]">
                   <TableHead className="min-w-[260px]">Sản phẩm</TableHead>
                   <TableHead className="text-right">Nhu cầu dự báo</TableHead>
-                  <TableHead className="text-right">Tồn hiện tại</TableHead>
+                  <TableHead className="text-right">Tồn còn hạn</TableHead>
                   <TableHead className="text-right">Số ngày bán hết</TableHead>
                   <TableHead className="min-w-[200px]">Đánh giá</TableHead>
                 </TableRow>

@@ -268,7 +268,7 @@ test.describe.serial('Kịch bản demo KHO-AI 12 bước + ảnh báo cáo', ()
 
       // Bất biến 5: hiển thị khối Lô bị loại trước khi xếp FEFO kèm lý do "Đã hết hạn"
       await expect(page.getByText(/Lô bị loại trước khi xếp FEFO/).first()).toBeVisible();
-      await expect(page.getByText('DEMO-SP002-EXP1').first()).toBeVisible();
+      await expect(page.getByText('SP002-B0155').first()).toBeVisible();
       await expect(page.getByText(/Đã hết hạn/).first()).toBeVisible();
 
       // Xác định lô SP002 hạng #1 trong bảng gợi ý và tồn trước khi xuất
@@ -343,7 +343,7 @@ test.describe.serial('Kịch bản demo KHO-AI 12 bước + ảnh báo cáo', ()
       await expect(page.getByText('Cận hạn').first()).toBeVisible();
       await expect(page.getByText('Ngưỡng chung')).toBeVisible();
       await expect(page.locator('tbody tr').first()).toBeVisible();
-      await expect(page.getByText('DEMO-SP002-EXP1').first()).toBeVisible();
+      await expect(page.getByText('SP002-B0155').first()).toBeVisible();
 
       await captureScreenshot(page, '04-canh-bao-hsd.png');
     });
