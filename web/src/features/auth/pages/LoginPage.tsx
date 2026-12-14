@@ -22,7 +22,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 function BrandMark() {
   return (
-    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-[#0c1118]">
+    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-[var(--brand)] text-[var(--brand-fg)]">
       <Warehouse className="h-[17px] w-[17px]" aria-hidden="true" />
     </span>
   );
@@ -77,23 +77,23 @@ export function LoginPage() {
 
   return (
     <div className="lg-page relative flex min-h-screen flex-col overflow-hidden">
-      <FlowField className="pointer-events-none absolute inset-0 h-full w-full" />
+      <FlowField className="pointer-events-none absolute inset-0" />
 
       <header className="lg-rise relative z-10 mx-auto flex w-full max-w-[1200px] items-center gap-2.5 px-6 pt-7 sm:px-10">
         <BrandMark />
-        <span className="text-[15px] font-semibold tracking-[-0.01em]">{COMPANY_INFO.name}</span>
+        <span className="text-[15px] font-semibold text-[var(--text)]">{COMPANY_INFO.name}</span>
       </header>
 
       <main className="relative z-10 flex flex-1 items-center justify-center px-5 py-12">
         <div className="lg-rise w-full max-w-[420px]" style={{ animationDelay: '120ms' }}>
           <div className="lg-panel p-7 sm:p-9">
-            <h1 className="lg-display text-[30px] leading-tight">Đăng nhập</h1>
-            <p className="mt-2 text-sm text-[#8b95a3]">Dùng tài khoản do quản trị viên cấp.</p>
+            <h1 className="lg-display text-[26px] leading-tight text-[var(--text)]">Đăng nhập</h1>
+            <p className="mt-1.5 text-sm text-[var(--text-muted)]">Dùng tài khoản do quản trị viên cấp.</p>
 
             {sessionExpired && (
               <div
                 role="status"
-                className="mt-5 rounded-lg border border-[#4cc2a9]/30 bg-[#4cc2a9]/10 px-3.5 py-2.5 text-sm text-[#bfeee3]"
+                className="mt-5 rounded-lg border border-[var(--note-border)] bg-[var(--note-bg)] px-3.5 py-2.5 text-sm text-[var(--text)]"
               >
                 Phiên đăng nhập đã hết hạn hoặc đã bị thu hồi. Vui lòng đăng nhập lại.
               </div>
@@ -101,7 +101,7 @@ export function LoginPage() {
 
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-7 space-y-5">
               <div className="space-y-2">
-                <label htmlFor="username" className="block text-[13px] font-medium text-[#c3cad3]">
+                <label htmlFor="username" className="block text-[13px] font-medium text-[var(--text)]">
                   Tên đăng nhập
                 </label>
                 <input
@@ -115,14 +115,14 @@ export function LoginPage() {
                   {...register('username')}
                 />
                 {errors.username && (
-                  <p role="alert" className="text-xs text-[#ff9aac]">
+                  <p role="alert" className="text-xs text-[var(--risk-critical-fg)]">
                     {errors.username.message}
                   </p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="password" className="block text-[13px] font-medium text-[#c3cad3]">
+                <label htmlFor="password" className="block text-[13px] font-medium text-[var(--text)]">
                   Mật khẩu
                 </label>
                 <div className="relative">
@@ -140,7 +140,7 @@ export function LoginPage() {
                     onClick={() => setShowPassword((value) => !value)}
                     aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                     aria-pressed={showPassword}
-                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-[#6f7a88] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8cb8f0]"
+                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-[var(--text-muted)] transition-colors hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--info)]"
                   >
                     {showPassword ? (
                       <EyeOff className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -150,7 +150,7 @@ export function LoginPage() {
                   </button>
                 </div>
                 {errors.password && (
-                  <p role="alert" className="text-xs text-[#ff9aac]">
+                  <p role="alert" className="text-xs text-[var(--risk-critical-fg)]">
                     {errors.password.message}
                   </p>
                 )}
@@ -160,7 +160,7 @@ export function LoginPage() {
                 <div
                   key={apiError}
                   role="alert"
-                  className="lg-shake rounded-lg border border-[#e0566e]/40 bg-[#e0566e]/10 px-3.5 py-2.5 text-sm text-[#ffc2cd]"
+                  className="lg-shake rounded-lg border border-[var(--risk-critical-fg)]/30 bg-[var(--risk-critical-bg)] px-3.5 py-2.5 text-sm text-[var(--risk-critical-fg)]"
                 >
                   {apiError}
                 </div>
@@ -175,23 +175,23 @@ export function LoginPage() {
               </button>
             </form>
 
-            <p className="mt-6 text-[13px] text-[#8b95a3]">
+            <p className="mt-6 border-t border-[var(--border)] pt-5 text-[13px] text-[var(--text-muted)]">
               Quên mật khẩu? Liên hệ quản trị viên để được cấp lại.
             </p>
 
             {SHOW_DEMO_ACCOUNTS && (
-              <div className="mt-5 rounded-lg border border-dashed border-white/15 px-4 py-3 text-xs leading-relaxed text-[#8b95a3]">
-                Tài khoản dùng thử: <span className="font-medium text-white">admin</span>,{' '}
-                <span className="font-medium text-white">quanly</span>,{' '}
-                <span className="font-medium text-white">nhanvien</span>. Mật khẩu{' '}
-                <span className="font-medium text-white">123456</span>.
+              <div className="mt-5 rounded-lg border border-dashed border-[var(--border)] px-4 py-3 text-xs leading-relaxed text-[var(--text-muted)]">
+                Tài khoản dùng thử: <span className="font-medium text-[var(--text)]">admin</span>,{' '}
+                <span className="font-medium text-[var(--text)]">quanly</span>,{' '}
+                <span className="font-medium text-[var(--text)]">nhanvien</span>. Mật khẩu{' '}
+                <span className="font-medium text-[var(--text)]">123456</span>.
               </div>
             )}
           </div>
         </div>
       </main>
 
-      <footer className="relative z-10 mx-auto w-full max-w-[1200px] px-6 pb-6 text-xs text-[#6f7a88] sm:px-10">
+      <footer className="relative z-10 mx-auto w-full max-w-[1200px] px-6 pb-6 text-xs text-[var(--text-muted)] sm:px-10">
         © {CURRENT_YEAR} {COMPANY_INFO.name}
       </footer>
     </div>
