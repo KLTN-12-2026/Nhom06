@@ -147,6 +147,51 @@ export interface ProposalDetailResponse {
   llmDemoToggleEnabled: boolean;
   decision: ProposalDecision | null;
   execution: ProposalExecutionBrief | null;
+  plan: ProposalPlan | null;
+}
+
+/** Kế hoạch thực hiện gợi ý (D-030): các bước "làm thế nào" cho phương án đã chọn. */
+export interface ProposalPlanStep {
+  order: number;
+  action: ProposalActionType;
+  actionLabel: string;
+  agencyCode: string | null;
+  agencyName: string | null;
+  qty: string;
+  deadline: string | null;
+  discountPct: number | null;
+  note: string;
+}
+
+export interface ProposalPlanAgencyCandidate {
+  agencyCode: string;
+  agencyName: string;
+  qtyInLookback: string;
+  avgDailyQty: string;
+  absorbableQty: string;
+}
+
+export interface ProposalPlanFacts {
+  evaluationDate: string;
+  expiryDate: string;
+  daysRemaining: number;
+  minDeliveryDays: number;
+  shipByDate: string;
+  daysToShip: number;
+  surplusQty: string;
+  unit: string;
+  lookbackDays: number;
+  agencyCandidates: ProposalPlanAgencyCandidate[];
+  supplier: { code: string; name: string } | null;
+  promotion: { minDays: number; maxDays: number; maxDiscountPct: number } | null;
+}
+
+export interface ProposalPlan {
+  source: 'rule' | 'llm';
+  actionType: ProposalActionType;
+  steps: ProposalPlanStep[];
+  summary: string;
+  facts: ProposalPlanFacts;
 }
 
 export interface ExplainProposalResponse {

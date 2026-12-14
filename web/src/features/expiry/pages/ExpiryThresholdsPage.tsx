@@ -8,6 +8,7 @@ import { useAuth } from '@/features/auth/hooks';
 import { ApiError } from '@/lib/api';
 import { GlobalThresholdCard } from '../components/GlobalThresholdCard';
 import { OverridesCard } from '../components/OverridesCard';
+import { PromotionPolicyCard } from '../components/PromotionPolicyCard';
 import { OverrideThresholdDialog } from '../components/OverrideThresholdDialog';
 import { ThresholdHistoryDialog } from '../components/ThresholdHistoryDialog';
 import {
@@ -131,6 +132,9 @@ export function ExpiryThresholdsPage() {
               onEdit={openEditDialog}
               onEnd={setEndingOverride}
             />
+          </div>
+          <div className="lg:col-span-5">
+            <PromotionPolicyCard canManage={canManage} onSuccess={(message) => showToast(message)} />
           </div>
         </div>
       )}

@@ -435,6 +435,16 @@ test.describe.serial('Kịch bản demo KHO-AI 12 bước + ảnh báo cáo', ()
       ).toBeVisible();
       await captureScreenshot(page, '07-de-xuat-llm-mock.png');
 
+      // D-030: thẻ kế hoạch thực hiện gợi ý (lô hết hạn → một bước hủy) kèm số liệu đã dùng
+      const planCard = page.getByTestId('proposal-plan-card');
+      await expect(planCard).toBeVisible();
+      await expect(planCard.getByText('Kế hoạch thực hiện gợi ý')).toBeVisible();
+      await expect(planCard.getByText('Loại bỏ và lập biên bản huỷ').first()).toBeVisible();
+      await planCard.getByText('Số liệu dùng để lập kế hoạch').click();
+      await expect(planCard.getByText('Hạn xuất chót cho đại lý')).toBeVisible();
+      await planCard.scrollIntoViewIfNeeded();
+      await captureScreenshot(page, '07c-ke-hoach-thuc-hien.png');
+
       // Bất biến 7: bấm "Mô phỏng lỗi dịch vụ" → rơi về tóm tắt bộ quy tắc, số liệu giữ nguyên
       await page.getByRole('button', { name: 'Mô phỏng lỗi dịch vụ' }).click();
       await expect(
