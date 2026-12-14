@@ -22,17 +22,35 @@ export const LLM_SYSTEM_PROMPT_V2 = [
   '7. Đoạn "explanation" mạch lạc, rõ ràng, tối đa 1500 ký tự.',
 ].join('\n');
 
+/**
+ * Prompt v3 (D-030): ngoài diễn giải, khi đầu vào có khối "ke_hoach" thì AI lập kế hoạch thực hiện
+ * cho phương án đã chọn, chỉ từ số liệu hệ thống cấp. Rào chắn kiểm tra từng bước.
+ */
+export const LLM_PLAN_PROMPT_RULES = [
+  'NẾU đầu vào có khối "ke_hoach", trả thêm trường "ke_hoach": danh sách 1–6 bước, mỗi bước là {"hanh_dong": string, "ma_dai_ly": string|null, "so_luong": number, "han": "YYYY-MM-DD"|null, "giam_phan_tram": number|null, "ghi_chu": string}.',
+  '8. "hanh_dong" thuộc "allowed_actions"; bước ĐẦU TIÊN phải là đúng "phuong_an".',
+  '9. "ma_dai_ly" chỉ được lấy từ danh sách "ke_hoach.dai_ly" hoặc null. Không bịa đại lý.',
+  '10. Mỗi bước có "so_luong" lớn hơn 0 (không đưa bước 0). Tổng "so_luong" các bước không vượt "ke_hoach.ton_du_can_xu_ly". Lượng giao cho mỗi đại lý nên dựa vào "nhan_them_uoc_tinh"; đại lý có "nhan_them_uoc_tinh" bằng 0 thì nhắc trong ghi chú bước chào hàng chung thay vì tạo bước riêng.',
+  '11. "han" từ "ke_hoach.ngay_danh_gia" đến "ke_hoach.han_xuat_chot" (hoặc null).',
+  '12. "giam_phan_tram" chỉ dùng khi có "ke_hoach.giam_toi_da_phan_tram" và không được vượt mức đó; ngược lại để null.',
+  '13. "ghi_chu" là một câu tiếng Việt ngắn (tối đa 300 ký tự) nói việc cần làm, chỉ dùng số và mã có trong dữ liệu. Có thể tham khảo "ke_hoach.ke_hoach_quy_tac" và cải thiện cách trình bày nhưng không được vượt các giới hạn trên.',
+].join('\n');
+
 export function buildLlmMessages(input: LlmExplanationInput): LlmChatMessage[] {
   const promptPayload = {
     ...input,
     hien_thi: buildLlmDisplayContext(input),
   };
 
+  const systemPrompt = input.ke_hoach
+    ? `${LLM_SYSTEM_PROMPT_V2}\n${LLM_PLAN_PROMPT_RULES}`
+    : LLM_SYSTEM_PROMPT_V2;
+
   return [
-    { role: 'system', content: LLM_SYSTEM_PROMPT_V2 },
+    { role: 'system', content: systemPrompt },
     {
       role: 'user',
-      content: `Hãy diễn giải đề xuất xử lý cho lô hàng theo dữ liệu sau:\n${JSON.stringify(promptPayload)}`,
+      content: `${input.ke_hoach ? 'Hãy diễn giải đề xuất và lập kế hoạch thực hiện' : 'Hãy diễn giải đề xuất xử lý'} cho lô hàng theo dữ liệu sau:\n${JSON.stringify(promptPayload)}`,
     },
   ];
 }
