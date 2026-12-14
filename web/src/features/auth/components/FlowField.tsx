@@ -1,8 +1,10 @@
 /**
  * Dải sợi trang trí cho trang đăng nhập: các đường cong mảnh nội suy giữa hai đường biên tạo thành
  * một dải lụa quét chéo màn hình, vài vệt sáng chạy dọc theo sợi (gợi luồng hàng đi qua kho).
- * SVG tĩnh + CSS animation, không dùng thư viện.
+ * SVG tĩnh + CSS animation + Web Animations API, không dùng thư viện.
  */
+
+import { useEffect, useRef } from 'react';
 
 type Pt = [number, number];
 // Một đường cong: điểm đầu, hai điểm điều khiển, điểm giữa, điểm điều khiển nối tiếp (S), điểm cuối
@@ -31,29 +33,105 @@ const PATHS = Array.from({ length: STRANDS }, (_, i) => {
   return strandPath(t);
 });
 
-export function FlowField({ className }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={className}
-      viewBox="0 0 1440 900"
-      preserveAspectRatio="xMidYMid slice"
-      fill="none"
-    >
-      <defs>
-        <linearGradient id="kho-flow-stroke" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#14365c" stopOpacity="0" />
-          <stop offset="0.3" stopColor="#14365c" stopOpacity="0.45" />
-          <stop offset="0.6" stopColor="#2f6fb5" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#17917e" stopOpacity="0.1" />
-        </linearGradient>
-      </defs>
+const VIEW_W = 1440;
+const VIEW_H = 900;
+const PULSE_SAMPLES = 48;
 
-      <g className="lg-flow-sway">
+/**
+ * Hiệu năng (đo bằng Chrome DevTools tracing): sợi vẽ một lần; chuyển động lắc đặt trên thẻ div
+ * bao ngoài và vệt sáng là thẻ div nhỏ chạy bằng transform, nên cả hai do GPU ghép lớp,
+ * trình duyệt không phải vẽ lại 56 đường cong ở mỗi khung hình.
+ */
+export function FlowField({ className }: { className?: string }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const svg = svgRef.current;
+    if (!root || !svg || typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+    let animations: Animation[] = [];
+    let dots: HTMLElement[] = [];
+
+    const build = () => {
+      animations.forEach((a) => a.cancel());
+      dots.forEach((d) => d.remove());
+      animations = [];
+      dots = [];
+
+      const w = root.clientWidth;
+      const h = root.clientHeight;
+      if (!w || !h) return;
+      // Ánh xạ toạ độ viewBox sang pixel theo preserveAspectRatio="xMidYMid slice"
+      const scale = Math.max(w / VIEW_W, h / VIEW_H);
+      const offX = (w - VIEW_W * scale) / 2;
+      const offY = (h - VIEW_H * scale) / 2;
+
+      PULSE_STRANDS.forEach((idx, k) => {
+        if (typeof root.animate !== 'function') return;
+        const path = svg.querySelector<SVGPathElement>(`path[data-strand="${idx}"]`);
+        if (!path || typeof path.getTotalLength !== 'function') return;
+        const len = path.getTotalLength();
+        const frames: Keyframe[] = [];
+        for (let i = 0; i <= PULSE_SAMPLES; i++) {
+          const p = path.getPointAtLength((len * i) / PULSE_SAMPLES);
+          const q = path.getPointAtLength(Math.min(len, (len * i) / PULSE_SAMPLES + 2));
+          const angle = (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI;
+          const x = offX + p.x * scale;
+          const y = offY + p.y * scale;
+          const opacity = i === 0 || i === PULSE_SAMPLES ? 0 : i < 4 || i > PULSE_SAMPLES - 6 ? 0.4 : 1;
+          frames.push({ transform: `translate(${x}px, ${y}px) rotate(${angle}deg)`, opacity });
+        }
+        const dot = document.createElement('span');
+        dot.className = 'lg-pulse-dot';
+        root.appendChild(dot);
+        dots.push(dot);
+        const duration = (7 + (k % 3) * 1.5) * 1000;
+        animations.push(
+          dot.animate(frames, { duration, iterations: Infinity, delay: -k * 1700, easing: 'linear' }),
+        );
+      });
+    };
+
+    build();
+    let timer = 0;
+    const onResize = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(build, 200);
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.clearTimeout(timer);
+      animations.forEach((a) => a.cancel());
+      dots.forEach((d) => d.remove());
+    };
+  }, []);
+
+  return (
+    <div ref={rootRef} aria-hidden="true" className={`lg-flow-sway ${className ?? ''}`}>
+      <svg
+        ref={svgRef}
+        className="absolute inset-0 h-full w-full"
+        viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+        preserveAspectRatio="xMidYMid slice"
+        fill="none"
+      >
+        <defs>
+          <linearGradient id="kho-flow-stroke" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#14365c" stopOpacity="0" />
+            <stop offset="0.3" stopColor="#14365c" stopOpacity="0.45" />
+            <stop offset="0.6" stopColor="#2f6fb5" stopOpacity="0.45" />
+            <stop offset="1" stopColor="#17917e" stopOpacity="0.1" />
+          </linearGradient>
+        </defs>
         {PATHS.map((d, i) => (
           <path
             key={d}
             d={d}
+            data-strand={i}
             pathLength={1}
             className="lg-strand"
             stroke="url(#kho-flow-stroke)"
@@ -62,22 +140,7 @@ export function FlowField({ className }: { className?: string }) {
             style={{ animationDelay: `${i * 14}ms` }}
           />
         ))}
-
-        <g className="lg-pulses">
-          {PULSE_STRANDS.map((idx, k) => (
-            <path
-              key={idx}
-              d={PATHS[idx]}
-              pathLength={100}
-              className="lg-pulse"
-              stroke="#2f6fb5"
-              strokeWidth={1.8}
-              strokeLinecap="round"
-              style={{ animationDelay: `${-k * 1.7}s`, animationDuration: `${7 + (k % 3) * 1.5}s` }}
-            />
-          ))}
-        </g>
-      </g>
-    </svg>
+      </svg>
+    </div>
   );
 }

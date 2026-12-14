@@ -23,6 +23,7 @@
 
 .lg-flow-sway {
   transform-origin: 50% 50%;
+  will-change: transform;
   animation: lg-sway 18s ease-in-out infinite alternate;
 }
 @keyframes lg-sway {
@@ -30,21 +31,20 @@
   to { transform: translate3d(0, -14px, 0) rotate(0.8deg); }
 }
 
-/* Vệt sáng chạy dọc sợi */
-.lg-pulses {
-  filter: drop-shadow(0 0 3px rgb(47 111 181 / 0.6));
-}
-.lg-pulse {
-  stroke-dasharray: 2.4 97.6;
-  stroke-dashoffset: 100;
+/* Vệt sáng: thẻ nhỏ chạy bằng transform (Web Animations API), GPU ghép lớp, không vẽ lại */
+.lg-pulse-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 2px;
+  margin: -1px 0 0 -17px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #2f6fb5 60%, #8cc4ff);
+  box-shadow: 0 0 6px rgb(47 111 181 / 0.45);
   opacity: 0;
-  animation: lg-transit 8s linear infinite;
-}
-@keyframes lg-transit {
-  0% { stroke-dashoffset: 100; opacity: 0; }
-  8% { opacity: 1; }
-  85% { opacity: 1; }
-  100% { stroke-dashoffset: 0; opacity: 0; }
+  will-change: transform, opacity;
+  pointer-events: none;
 }
 
 /* Chữ và form hiện lên lần lượt */
@@ -110,5 +110,5 @@
 @media (prefers-reduced-motion: reduce) {
   .lg-strand { animation: none; stroke-dashoffset: 0; }
   .lg-flow-sway, .lg-rise, .lg-shake { animation: none; }
-  .lg-pulse { display: none; }
+  .lg-pulse-dot { display: none; }
 }

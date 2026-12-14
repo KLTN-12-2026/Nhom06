@@ -77,7 +77,7 @@ export function LoginPage() {
 
   return (
     <div className="lg-page relative flex min-h-screen flex-col overflow-hidden">
-      <FlowField className="pointer-events-none absolute inset-0 h-full w-full" />
+      <FlowField className="pointer-events-none absolute inset-0" />
 
       <header className="lg-rise relative z-10 mx-auto flex w-full max-w-[1200px] items-center gap-2.5 px-6 pt-7 sm:px-10">
         <BrandMark />
