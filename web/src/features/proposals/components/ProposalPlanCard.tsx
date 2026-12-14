@@ -40,6 +40,9 @@ export function ProposalPlanCard({ plan }: ProposalPlanCardProps) {
       </CardHeader>
 
       <CardContent className="space-y-5 p-4 sm:p-6">
+        {plan.steps.length === 0 && (
+          <p className="text-sm text-[var(--text-muted)]">Không còn bước nào cần thực hiện.</p>
+        )}
         <ol className="space-y-3">
           {plan.steps.map((step) => (
             <li key={step.order} className="flex gap-3">

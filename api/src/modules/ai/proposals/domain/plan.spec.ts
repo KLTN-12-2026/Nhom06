@@ -145,4 +145,11 @@ describe('buildRulePlan', () => {
     expect(plan.steps[0]).toMatchObject({ action: 'CONTACT_AGENCY', qty: '163.540', discountPct: 20 });
     expect(plan.steps[0].note).toContain('Cửa hàng Thanh Khê');
   });
+
+  it('lô đã hết tồn (đã xuất hoặc hủy xong): không còn bước nào, ghi rõ trong tóm tắt', () => {
+    const facts = buildPlanFacts(baseInput({ surplusQty: '0' }));
+    const plan = buildRulePlan('DISPOSE', ['DISPOSE', 'RETURN_TO_SUPPLIER'], facts);
+    expect(plan.steps).toEqual([]);
+    expect(plan.summary).toBe('Lô đã hết tồn, không còn lượng nào cần xử lý thêm.');
+  });
 });

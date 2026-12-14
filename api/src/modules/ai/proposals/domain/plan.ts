@@ -187,6 +187,17 @@ export function buildRulePlan(
   const drafts: StepDraft[] = [];
   const supplierName = facts.supplier ? `${facts.supplier.code} ${facts.supplier.name}` : 'nhà cung cấp của lô';
 
+  // Lô đã hết tồn (đã xuất / hủy xong): không còn bước nào cần làm
+  if (surplus.lte(ZERO)) {
+    return {
+      source: 'rule',
+      actionType,
+      steps: [],
+      summary: 'Lô đã hết tồn, không còn lượng nào cần xử lý thêm.',
+      facts,
+    };
+  }
+
   const pushAgencySteps = (remaining: Prisma.Decimal): Prisma.Decimal => {
     let left = remaining;
     for (const agency of facts.agencyCandidates) {

@@ -195,7 +195,10 @@ export function ProposalDetailPage() {
           </Card>
 
           <div className="mt-6">
-            <ProposalPlanCard plan={proposal.plan ?? null} />
+            {/* Đề xuất đã từ chối / hoàn thành thì kế hoạch không còn ý nghĩa */}
+            {proposal.status !== 'rejected' && proposal.status !== 'completed' && (
+              <ProposalPlanCard plan={proposal.plan ?? null} />
+            )}
           </div>
         </div>
 
