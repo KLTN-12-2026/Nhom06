@@ -1,8 +1,10 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { LlmExplanationInput, validateLlmOutput } from './domain/llm-guard';
+import { buildLlmPlanInput } from './domain/plan';
+import { ProposalPlanService } from './proposal-plan.service';
 import {
   LLM_PROVIDER_TOKEN,
   LlmProvider,
@@ -37,7 +39,29 @@ export class ProposalsLlmService {
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     @Inject(LLM_PROVIDER_TOKEN) private readonly llmProvider: LlmProvider,
+    @Optional() private readonly planService?: ProposalPlanService,
   ) {}
+
+  /**
+   * Bổ sung số liệu kế hoạch (D-030) vào đầu vào gửi AI. Lỗi tính số liệu thì gửi như cũ
+   * (AI chỉ diễn giải), không làm hỏng việc diễn giải.
+   */
+  private async withPlanInput(
+    proposalId: string,
+    llmInput: LlmExplanationInput,
+  ): Promise<LlmExplanationInput> {
+    if (llmInput.ke_hoach || !this.planService) return llmInput;
+    try {
+      const built = await this.planService.buildForProposal(proposalId);
+      if (!built || built.rulePlan.steps.length === 0) return llmInput;
+      return { ...llmInput, ke_hoach: buildLlmPlanInput(built.facts, built.rulePlan) };
+    } catch (error) {
+      this.logger.warn(
+        `Không tính được số liệu kế hoạch cho đề xuất ${proposalId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return llmInput;
+    }
+  }
 
   private sanitizeText(message: string): string {
     let sanitized = message;
@@ -63,9 +87,10 @@ export class ProposalsLlmService {
    */
   async explainAndPersist(
     proposalId: string,
-    llmInput: LlmExplanationInput,
+    baseInput: LlmExplanationInput,
     options?: { simulateFailure?: boolean },
   ): Promise<ProposalExplanationView> {
+    const llmInput = options?.simulateFailure ? baseInput : await this.withPlanInput(proposalId, baseInput);
     if (options?.simulateFailure) {
       const saved = await this.prisma.llmExplanation.create({
         data: {
@@ -91,6 +116,14 @@ export class ProposalsLlmService {
       });
 
       const validation = validateLlmOutput(result.rawText, llmInput);
+      // Kế hoạch AI lưu riêng (kể cả khi diễn giải không đạt), hiển thị chỉ khi status = valid
+      const planJson = validation.plan
+        ? ({
+            status: validation.plan.status,
+            steps: validation.plan.steps,
+            errors: validation.plan.errors.map((e) => this.sanitizeText(e)),
+          } as unknown as Prisma.InputJsonValue)
+        : Prisma.DbNull;
       const safeProvider = result.provider.slice(0, 50);
       const safeModel = result.modelName.slice(0, 80);
 
@@ -105,6 +138,7 @@ export class ProposalsLlmService {
             explanationText: this.sanitizeText(validation.explanation),
             validationStatus: 'valid',
             errorMessage: null,
+            plan: planJson,
           },
         });
         return this.toView(saved);
@@ -121,6 +155,7 @@ export class ProposalsLlmService {
           explanationText: this.sanitizeText(result.rawText.slice(0, 2000)),
           validationStatus: 'invalid',
           errorMessage: errorSummary || 'Đầu ra mô hình ngôn ngữ không hợp lệ',
+          plan: planJson,
         },
       });
       return this.toView(savedInvalid);

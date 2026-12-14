@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
-import { diffCalendarDays, getVnTodayDateString } from '../../expiry/domain/vn-date';
+import { diffCalendarDays, formatDateOnly, getVnTodayDateString } from '../../expiry/domain/vn-date';
 import { ExpiryThresholdsService } from '../../expiry/expiry-thresholds.service';
 import { AGENCY_LOOKBACK_DAYS, buildPlanFacts, buildRulePlan, PlanFacts, ProposalPlan } from './domain/plan';
 import { ProposalActionType } from './domain/rules';
@@ -85,5 +85,47 @@ export class ProposalPlanService {
   async buildRulePlan(ctx: PlanContext): Promise<ProposalPlan> {
     const facts = await this.buildFacts(ctx);
     return buildRulePlan(ctx.actionType, ctx.allowedActions, facts);
+  }
+
+  /** Dựng số liệu + kế hoạch quy tắc cho một đề xuất (dùng khi gửi AI lập kế hoạch). */
+  async buildForProposal(proposalId: string): Promise<{ facts: PlanFacts; rulePlan: ProposalPlan } | null> {
+    const row = await this.prisma.treatmentProposal.findUnique({
+      where: { id: proposalId },
+      select: {
+        actionType: true,
+        proposedQty: true,
+        snapshot: true,
+        lot: {
+          select: {
+            id: true,
+            productId: true,
+            expiryDate: true,
+            balance: { select: { onHandQty: true } },
+            product: { select: { unit: true } },
+          },
+        },
+      },
+    });
+    if (!row) return null;
+    const snapshot =
+      row.snapshot && typeof row.snapshot === 'object' && !Array.isArray(row.snapshot)
+        ? (row.snapshot as { allowedActions?: ProposalActionType[] })
+        : {};
+    const actionType = row.actionType as ProposalActionType;
+    const ctx: PlanContext = {
+      lotId: row.lot.id,
+      productId: row.lot.productId,
+      unit: row.lot.product.unit,
+      expiryDate: formatDateOnly(row.lot.expiryDate),
+      proposedQty: row.proposedQty.toString(),
+      currentOnHandQty: (row.lot.balance?.onHandQty ?? 0).toString(),
+      actionType,
+      allowedActions:
+        Array.isArray(snapshot.allowedActions) && snapshot.allowedActions.length > 0
+          ? snapshot.allowedActions
+          : [actionType],
+    };
+    const facts = await this.buildFacts(ctx);
+    return { facts, rulePlan: buildRulePlan(ctx.actionType, ctx.allowedActions, facts) };
   }
 }

@@ -293,7 +293,9 @@ describe('Proposals & LLM Guardrail E2E trên PostgreSQL thật (T-014 AC3–AC7
     for (const p of proposalsAfterRun1) {
       expect(p.llmExplanations).toHaveLength(1);
       expect(p.llmExplanations[0].validationStatus).toBe('valid');
-      expect(p.llmExplanations[0].promptVersion).toBe('v2');
+      expect(p.llmExplanations[0].promptVersion).toBe('v3');
+      // D-030: AI (giả lập) lập kế hoạch thực hiện và kế hoạch qua được rào chắn
+      expect((p.llmExplanations[0].plan as { status?: string } | null)?.status).toBe('valid');
       expect(p.llmExplanations[0].modelName).toContain('[Mô phỏng]');
     }
 
