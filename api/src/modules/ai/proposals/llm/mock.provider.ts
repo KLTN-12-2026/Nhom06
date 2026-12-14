@@ -50,7 +50,18 @@ export class MockProvider implements LlmProvider {
         `Phương án phù hợp là ${actionLabel} cho ${display.luong_de_xuat} và theo dõi sát tốc độ tiêu thụ trong các kỳ tiếp theo.`;
     }
 
+    // Kế hoạch giả lập (v3): dùng đúng kế hoạch quy tắc hệ thống cấp, viết lại ghi chú từ mã và số có sẵn
+    const plan = input.ke_hoach?.ke_hoach_quy_tac.map((step) => ({
+      ...step,
+      ghi_chu: step.ma_dai_ly
+        ? `Liên hệ đại lý ${step.ma_dai_ly} nhận thêm hàng của lô này.`
+        : step.giam_phan_tram !== null
+          ? `Chào hàng kèm khuyến mãi trong mức chính sách cho phần còn lại.`
+          : `Thực hiện phương án cho phần tồn dư còn lại của lô.`,
+    }));
+
     const payload = {
+      ...(plan && plan.length > 0 ? { ke_hoach: plan } : {}),
       explanation,
       action: input.phuong_an,
       numbers: {
