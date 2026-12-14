@@ -370,6 +370,24 @@ describe('Proposals & LLM Guardrail E2E trên PostgreSQL thật (T-014 AC3–AC7
     expect(detailRes.body.ruleSummaryText).toContain('Tồn dư ước tính');
     expect(detailRes.body.actionType).toBe('CONTACT_AGENCY');
 
+    // D-030: chi tiết đề xuất kèm kế hoạch thực hiện gợi ý theo quy tắc, tổng lượng không vượt tồn dư
+    const plan = detailRes.body.plan as {
+      source: string;
+      actionType: string;
+      steps: Array<{ action: string; qty: string; discountPct: number | null }>;
+      facts: { surplusQty: string; minDeliveryDays: number; shipByDate: string; expiryDate: string; promotion: unknown };
+    };
+    expect(plan).not.toBeNull();
+    expect(plan.source).toBe('rule');
+    expect(plan.actionType).toBe('CONTACT_AGENCY');
+    expect(plan.steps.length).toBeGreaterThan(0);
+    expect(plan.steps.every((s) => detailRes.body.allowedActions.includes(s.action))).toBe(true);
+    const planTotal = plan.steps.reduce((sum, s) => sum + Number(s.qty), 0);
+    expect(planTotal).toBeLessThanOrEqual(Number(plan.facts.surplusQty) + 1e-9);
+    const shipBy = new Date(`${plan.facts.expiryDate}T00:00:00Z`);
+    shipBy.setUTCDate(shipBy.getUTCDate() - plan.facts.minDeliveryDays);
+    expect(plan.facts.shipByDate).toBe(shipBy.toISOString().slice(0, 10));
+
     // Ca 4b: Provider timeout trong pipeline mới
     const timeoutLot = await createTestLot({
       suffix: 'TIMEOUT',

@@ -10,6 +10,7 @@ const EVENT_TYPE_LABELS: Record<string, string> = {
   USER_PASSWORD_CHANGED: 'Đổi mật khẩu',
   USER_PASSWORD_RESET: 'Đặt lại mật khẩu',
   AUTH_LOGIN_LOCKED: 'Đăng nhập tài khoản bị khóa',
+  PROMOTION_POLICY_UPDATED: 'Cập nhật chính sách khuyến mãi',
   AUTH_REFRESH_REUSED: 'Phát hiện dùng lại refresh token, thu hồi mọi phiên',
   AUTH_LOGIN_SUCCESS: 'Đăng nhập',
   AUTH_LOGIN_FAILED: 'Đăng nhập sai',
@@ -67,6 +68,7 @@ const EVENT_TYPE_LABELS: Record<string, string> = {
 
 const ENTITY_TYPE_LABELS: Record<string, string> = {
   user: 'Tài khoản',
+  promotion_policy: 'Chính sách khuyến mãi',
   role: 'Vai trò',
   inbound_receipt: 'Phiếu nhập',
   outbound_receipt: 'Phiếu xuất',
