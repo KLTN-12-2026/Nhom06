@@ -9,6 +9,28 @@ import { ActualDemandSyncService } from './actual-demand-sync.service';
 import { AnalysisPipelineService } from './analysis-pipeline.service';
 
 describe('AnalysisPipelineService (T-013 AC2, AC4, AC5, AC6 & T-014 pipeline hook)', () => {
+  // Dữ liệu mẫu dùng ngày cố định (HSD 03/12/2026...) nên cố định "hôm nay" = 23/11/2026,
+  // tránh test đổi kết quả khi ngày thật trôi qua HSD. Chỉ giả Date, không giả timer.
+  beforeEach(() => {
+    jest.useFakeTimers({
+      now: new Date('2026-11-23T01:00:00.000Z'),
+      doNotFake: [
+        'nextTick',
+        'setImmediate',
+        'clearImmediate',
+        'setInterval',
+        'clearInterval',
+        'setTimeout',
+        'clearTimeout',
+        'queueMicrotask',
+      ],
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   function createMocks() {
     const txDemandForecastCreateMany = jest.fn().mockResolvedValue({ count: 0 });
     const txLotRiskCreateManyAndReturn = jest.fn().mockImplementation(async ({ data }) =>
