@@ -77,13 +77,13 @@ describe('Demo seed guard & kế hoạch neo ngày hiện tại (T-017 + T-025)'
         expect(plan.activeLots).toHaveLength(40);
         const activeCodeSet = new Set(plan.activeLots.map((l) => l.lotCode));
         for (const requiredCode of [
-          'DEMO-SP002-EXP1',
-          'DEMO-SP002-EXP2',
-          'DEMO-SP002-EXP3',
-          'DEMO-SP002-EXP4',
-          'DEMO-SP002-NEAR',
-          'DEMO-SP004-NEAR',
-          'DEMO-SP007-NEAR',
+          'SP002-B0155',
+          'SP002-B0166',
+          'SP002-B0175',
+          'SP002-B0185',
+          'SP002-B0197',
+          'SP004-B0169',
+          'SP007-B0160',
         ]) {
           expect(activeCodeSet.has(requiredCode)).toBe(true);
         }
@@ -231,7 +231,7 @@ describe('Demo seed guard & kế hoạch neo ngày hiện tại (T-017 + T-025)'
             for (const item of event.items) {
               const target = stock.get(`${item.productCode}::${item.lotCode}`);
               expect(target).toBeDefined();
-              if (item.lotCode === 'DEMO-SP001-L1') {
+              if (item.lotCode === 'SP001-B0118') {
                 expect(item.countedQty).toBe(target!.qty - 5);
               } else {
                 expect(item.countedQty).toBe(target!.qty);
@@ -244,7 +244,7 @@ describe('Demo seed guard & kế hoạch neo ngày hiện tại (T-017 + T-025)'
         // Lịch sử xuất phải thực sự tiêu từ các lô còn tồn theo FEFO
         expect(consumedActiveLots.size).toBeGreaterThanOrEqual(15);
 
-        // Kết thúc dòng thời gian: mọi lô HIST đều về tồn 0, đúng 40 lô DEMO còn tồn dương và khớp target
+        // Kết thúc dòng thời gian: mọi lô lịch sử (SPxxx-YYMMnn) đều về tồn 0, đúng 40 lô SPxxx-Bnnnn còn tồn dương và khớp target
         const remainingLots = Array.from(stock.values()).filter((l) => l.qty > 0);
         expect(remainingLots).toHaveLength(40);
         for (const expectedLot of plan.activeLots) {

@@ -207,13 +207,13 @@ describe('Seed demo tự động & bất biến dữ liệu (T-017 AC1, AC2, AC3
     expect(activeLotRows).toHaveLength(40);
     const activeLotCodeSet = new Set(activeLotRows.map((l) => l.lotCode));
     for (const requiredCode of [
-      'DEMO-SP002-EXP1',
-      'DEMO-SP002-EXP2',
-      'DEMO-SP002-EXP3',
-      'DEMO-SP002-EXP4',
-      'DEMO-SP002-NEAR',
-      'DEMO-SP004-NEAR',
-      'DEMO-SP007-NEAR',
+      'SP002-B0155',
+      'SP002-B0166',
+      'SP002-B0175',
+      'SP002-B0185',
+      'SP002-B0197',
+      'SP004-B0169',
+      'SP007-B0160',
     ]) {
       expect(activeLotCodeSet.has(requiredCode)).toBe(true);
     }

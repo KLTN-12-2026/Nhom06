@@ -40,9 +40,32 @@ function parseSyntheticSalesCsv(content: string): CsvDemandRow[] {
   return rows;
 }
 
-export async function seedDemandHistory(prisma: PrismaClient): Promise<number> {
+/**
+ * Số ngày cần dời lịch sử SIMULATED: bội số của 7 (giữ đúng thứ trong tuần) sao cho ngày cuối
+ * gần D - 1 nhất mà không vượt quá. Trả 0 nếu ngày cuối đã nằm trong 7 ngày trước D.
+ */
+export function computeSimulatedHistoryShiftDays(lastHistoryDate: string, anchorDate: string): number {
+  const dayMs = 24 * 60 * 60 * 1000;
+  const last = Date.parse(`${lastHistoryDate}T00:00:00.000Z`);
+  const target = Date.parse(`${anchorDate}T00:00:00.000Z`) - dayMs;
+  const gapDays = Math.round((target - last) / dayMs);
+  return Math.floor(gapDays / 7) * 7;
+}
+
+/** Ngày cuối cùng (YYYY-MM-DD) trong file dữ liệu mô phỏng. */
+export function getSyntheticSalesLastDate(): string {
+  const rows = parseSyntheticSalesCsv(fs.readFileSync(SYNTHETIC_SALES_CSV_PATH, 'utf-8'));
+  return rows.reduce((max, row) => (row.date > max ? row.date : max), rows[0].date);
+}
+
+/**
+ * Nạp lịch sử nhu cầu SIMULATED từ CSV. `shiftDays` dời toàn bộ ngày (seed demo dùng để
+ * ngày cuối sát hôm qua); mặc định 0 giữ nguyên ngày trong file.
+ */
+export async function seedDemandHistory(prisma: PrismaClient, shiftDays = 0): Promise<number> {
   const csvContent = fs.readFileSync(SYNTHETIC_SALES_CSV_PATH, 'utf-8');
   const parsedRows = parseSyntheticSalesCsv(csvContent);
+  const dayMs = 24 * 60 * 60 * 1000;
 
   const products = await prisma.product.findMany({
     select: { id: true, code: true },
@@ -56,7 +79,7 @@ export async function seedDemandHistory(prisma: PrismaClient): Promise<number> {
     }
     return {
       productId,
-      historyDate: new Date(`${row.date}T00:00:00.000Z`),
+      historyDate: new Date(Date.parse(`${row.date}T00:00:00.000Z`) + shiftDays * dayMs),
       qty: new Prisma.Decimal(row.qty),
       source: SIMULATED_SOURCE,
     };

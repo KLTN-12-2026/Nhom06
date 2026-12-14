@@ -184,66 +184,66 @@ interface ActiveLotSpec {
 }
 
 /**
- * 40 lô còn tồn giữ nguyên bộ mã DEMO-* (bao gồm DEMO-SP002-*, DEMO-SP004-NEAR, DEMO-SP007-NEAR).
+ * 40 lô còn tồn giữ nguyên bộ mã lô SPxxx-Bnnnn (bao gồm các lô SP002, SP004-B0169, SP007-B0160).
  * Ngày sản xuất = HSD − shelfLifeDays; ngày nhận = ngày sản xuất + transitLagDays (2..15 ngày)
  * → tự nhiên rải đều ngày nhận qua 10–11 tháng gần nhất thay vì dồn vào tháng hiện tại.
  */
 const ACTIVE_LOT_SPECS: readonly ActiveLotSpec[] = [
   // --- 4 lô đã hết hạn của SP002 (shelf=180 → nhận -225..-181 ngày, HSD quá 7–53 ngày → DISPOSE) ---
-  { productCode: 'SP002', lotCode: 'DEMO-SP002-EXP1', expiryOffsetDays: -53, transitLagDays: 8, prePostQty: 80, unitCostOverride: 185000 },
-  { productCode: 'SP002', lotCode: 'DEMO-SP002-EXP2', expiryOffsetDays: -35, transitLagDays: 8, prePostQty: 65, unitCostOverride: 185000 },
-  { productCode: 'SP002', lotCode: 'DEMO-SP002-EXP3', expiryOffsetDays: -19, transitLagDays: 8, prePostQty: 50, unitCostOverride: 185000 },
-  { productCode: 'SP002', lotCode: 'DEMO-SP002-EXP4', expiryOffsetDays: -7, transitLagDays: 6, prePostQty: 45, unitCostOverride: 185000 },
+  { productCode: 'SP002', lotCode: 'SP002-B0155', expiryOffsetDays: -53, transitLagDays: 8, prePostQty: 80, unitCostOverride: 185000 },
+  { productCode: 'SP002', lotCode: 'SP002-B0166', expiryOffsetDays: -35, transitLagDays: 8, prePostQty: 65, unitCostOverride: 185000 },
+  { productCode: 'SP002', lotCode: 'SP002-B0175', expiryOffsetDays: -19, transitLagDays: 8, prePostQty: 50, unitCostOverride: 185000 },
+  { productCode: 'SP002', lotCode: 'SP002-B0185', expiryOffsetDays: -7, transitLagDays: 6, prePostQty: 45, unitCostOverride: 185000 },
 
   // --- 1 lô cận hạn 8 ngày của SP002 (PRODUCT override 10 ngày → warning / high → CONTACT_AGENCY) ---
-  { productCode: 'SP002', lotCode: 'DEMO-SP002-NEAR', expiryOffsetDays: 8, transitLagDays: 8, prePostQty: 220, unitCostOverride: 188000 },
+  { productCode: 'SP002', lotCode: 'SP002-B0197', expiryOffsetDays: 8, transitLagDays: 8, prePostQty: 220, unitCostOverride: 188000 },
 
   // --- 2 lô cận hạn 20 ngày của SP004 & SP007 (risk medium → PRIORITIZE_FEFO) ---
   // SP004 tồn 560 → tồn dư ước tính luôn > 120 để duyệt sẵn & ghi nhận 120 đơn vị
-  { productCode: 'SP004', lotCode: 'DEMO-SP004-NEAR', expiryOffsetDays: 20, transitLagDays: 15, prePostQty: 560, unitCostOverride: 245000 },
-  { productCode: 'SP007', lotCode: 'DEMO-SP007-NEAR', expiryOffsetDays: 20, transitLagDays: 3, prePostQty: 620, unitCostOverride: 145000 },
+  { productCode: 'SP004', lotCode: 'SP004-B0169', expiryOffsetDays: 20, transitLagDays: 15, prePostQty: 560, unitCostOverride: 245000 },
+  { productCode: 'SP007', lotCode: 'SP007-B0160', expiryOffsetDays: 20, transitLagDays: 3, prePostQty: 620, unitCostOverride: 145000 },
 
   // --- 33 lô hạn dài trên SP001..SP020 (SUA > 45 ngày, nhóm khác > 30 ngày) ---
   // SUA (SP001, SP002, SP004, SP005: 180 ngày; SP003: 365 ngày)
-  { productCode: 'SP001', lotCode: 'DEMO-SP001-L1', expiryOffsetDays: 65, transitLagDays: 10, prePostQty: 150 },
-  { productCode: 'SP001', lotCode: 'DEMO-SP001-L2', expiryOffsetDays: 142, transitLagDays: 10, prePostQty: 130 },
-  { productCode: 'SP002', lotCode: 'DEMO-SP002-L1', expiryOffsetDays: 95, transitLagDays: 10, prePostQty: 120 },
-  { productCode: 'SP002', lotCode: 'DEMO-SP002-L2', expiryOffsetDays: 152, transitLagDays: 10, prePostQty: 110 },
-  { productCode: 'SP003', lotCode: 'DEMO-SP003-L1', expiryOffsetDays: 68, transitLagDays: 12, prePostQty: 120 },
-  { productCode: 'SP003', lotCode: 'DEMO-SP003-L2', expiryOffsetDays: 285, transitLagDays: 12, prePostQty: 100 },
-  { productCode: 'SP004', lotCode: 'DEMO-SP004-L1', expiryOffsetDays: 85, transitLagDays: 10, prePostQty: 110 },
-  { productCode: 'SP004', lotCode: 'DEMO-SP004-L2', expiryOffsetDays: 145, transitLagDays: 10, prePostQty: 95 },
-  { productCode: 'SP005', lotCode: 'DEMO-SP005-L1', expiryOffsetDays: 56, transitLagDays: 10, prePostQty: 140 },
-  { productCode: 'SP005', lotCode: 'DEMO-SP005-L2', expiryOffsetDays: 132, transitLagDays: 10, prePostQty: 110 },
+  { productCode: 'SP001', lotCode: 'SP001-B0118', expiryOffsetDays: 65, transitLagDays: 10, prePostQty: 150 },
+  { productCode: 'SP001', lotCode: 'SP001-B0127', expiryOffsetDays: 142, transitLagDays: 10, prePostQty: 130 },
+  { productCode: 'SP002', lotCode: 'SP002-B0209', expiryOffsetDays: 95, transitLagDays: 10, prePostQty: 120 },
+  { productCode: 'SP002', lotCode: 'SP002-B0218', expiryOffsetDays: 152, transitLagDays: 10, prePostQty: 110 },
+  { productCode: 'SP003', lotCode: 'SP003-B0132', expiryOffsetDays: 68, transitLagDays: 12, prePostQty: 120 },
+  { productCode: 'SP003', lotCode: 'SP003-B0144', expiryOffsetDays: 285, transitLagDays: 12, prePostQty: 100 },
+  { productCode: 'SP004', lotCode: 'SP004-B0178', expiryOffsetDays: 85, transitLagDays: 10, prePostQty: 110 },
+  { productCode: 'SP004', lotCode: 'SP004-B0187', expiryOffsetDays: 145, transitLagDays: 10, prePostQty: 95 },
+  { productCode: 'SP005', lotCode: 'SP005-B0146', expiryOffsetDays: 56, transitLagDays: 10, prePostQty: 140 },
+  { productCode: 'SP005', lotCode: 'SP005-B0156', expiryOffsetDays: 132, transitLagDays: 10, prePostQty: 110 },
 
   // SUA_CHUA (45 ngày → nhận -6..0 ngày; 2 lô nhận sáng ngày D bảo đảm cột nhập tháng hiện tại > 0 cả ngày mùng 1)
-  { productCode: 'SP006', lotCode: 'DEMO-SP006-L1', expiryOffsetDays: 36, transitLagDays: 3, prePostQty: 110 },
-  { productCode: 'SP006', lotCode: 'DEMO-SP006-L2', expiryOffsetDays: 41, transitLagDays: 2, prePostQty: 100 },
-  { productCode: 'SP007', lotCode: 'DEMO-SP007-L1', expiryOffsetDays: 38, transitLagDays: 3, prePostQty: 95 },
-  { productCode: 'SP008', lotCode: 'DEMO-SP008-L1', expiryOffsetDays: 37, transitLagDays: 3, prePostQty: 105 },
-  { productCode: 'SP008', lotCode: 'DEMO-SP008-L2', expiryOffsetDays: 42, transitLagDays: 2, prePostQty: 90 },
-  { productCode: 'SP009', lotCode: 'DEMO-SP009-L1', expiryOffsetDays: 39, transitLagDays: 3, prePostQty: 115 },
-  { productCode: 'SP009', lotCode: 'DEMO-SP009-L2', expiryOffsetDays: 42, transitLagDays: 3, prePostQty: 95 },
-  { productCode: 'SP010', lotCode: 'DEMO-SP010-L1', expiryOffsetDays: 42, transitLagDays: 3, prePostQty: 110 },
+  { productCode: 'SP006', lotCode: 'SP006-B0123', expiryOffsetDays: 36, transitLagDays: 3, prePostQty: 110 },
+  { productCode: 'SP006', lotCode: 'SP006-B0133', expiryOffsetDays: 41, transitLagDays: 2, prePostQty: 100 },
+  { productCode: 'SP007', lotCode: 'SP007-B0170', expiryOffsetDays: 38, transitLagDays: 3, prePostQty: 95 },
+  { productCode: 'SP008', lotCode: 'SP008-B0137', expiryOffsetDays: 37, transitLagDays: 3, prePostQty: 105 },
+  { productCode: 'SP008', lotCode: 'SP008-B0148', expiryOffsetDays: 42, transitLagDays: 2, prePostQty: 90 },
+  { productCode: 'SP009', lotCode: 'SP009-B0174', expiryOffsetDays: 39, transitLagDays: 3, prePostQty: 115 },
+  { productCode: 'SP009', lotCode: 'SP009-B0188', expiryOffsetDays: 42, transitLagDays: 3, prePostQty: 95 },
+  { productCode: 'SP010', lotCode: 'SP010-B0151', expiryOffsetDays: 42, transitLagDays: 3, prePostQty: 110 },
 
   // NGK (SP011: 540, SP012: 300, SP013/SP014: 365, SP015: 270 ngày)
-  { productCode: 'SP011', lotCode: 'DEMO-SP011-L1', expiryOffsetDays: 210, transitLagDays: 15, prePostQty: 160 },
-  { productCode: 'SP011', lotCode: 'DEMO-SP011-L2', expiryOffsetDays: 475, transitLagDays: 15, prePostQty: 140 },
-  { productCode: 'SP012', lotCode: 'DEMO-SP012-L1', expiryOffsetDays: 60, transitLagDays: 12, prePostQty: 120 },
-  { productCode: 'SP012', lotCode: 'DEMO-SP012-L2', expiryOffsetDays: 260, transitLagDays: 12, prePostQty: 110 },
-  { productCode: 'SP013', lotCode: 'DEMO-SP013-L1', expiryOffsetDays: 93, transitLagDays: 12, prePostQty: 130 },
-  { productCode: 'SP013', lotCode: 'DEMO-SP013-L2', expiryOffsetDays: 322, transitLagDays: 12, prePostQty: 115 },
-  { productCode: 'SP014', lotCode: 'DEMO-SP014-L1', expiryOffsetDays: 113, transitLagDays: 12, prePostQty: 105 },
-  { productCode: 'SP015', lotCode: 'DEMO-SP015-L1', expiryOffsetDays: 185, transitLagDays: 10, prePostQty: 100 },
+  { productCode: 'SP011', lotCode: 'SP011-B0128', expiryOffsetDays: 210, transitLagDays: 15, prePostQty: 160 },
+  { productCode: 'SP011', lotCode: 'SP011-B0138', expiryOffsetDays: 475, transitLagDays: 15, prePostQty: 140 },
+  { productCode: 'SP012', lotCode: 'SP012-B0165', expiryOffsetDays: 60, transitLagDays: 12, prePostQty: 120 },
+  { productCode: 'SP012', lotCode: 'SP012-B0176', expiryOffsetDays: 260, transitLagDays: 12, prePostQty: 110 },
+  { productCode: 'SP013', lotCode: 'SP013-B0142', expiryOffsetDays: 93, transitLagDays: 12, prePostQty: 130 },
+  { productCode: 'SP013', lotCode: 'SP013-B0154', expiryOffsetDays: 322, transitLagDays: 12, prePostQty: 115 },
+  { productCode: 'SP014', lotCode: 'SP014-B0119', expiryOffsetDays: 113, transitLagDays: 12, prePostQty: 105 },
+  { productCode: 'SP015', lotCode: 'SP015-B0157', expiryOffsetDays: 185, transitLagDays: 10, prePostQty: 100 },
 
   // BANH_KEO (SP016/SP020: 300, SP017/SP019: 240, SP018: 365 ngày)
-  { productCode: 'SP016', lotCode: 'DEMO-SP016-L1', expiryOffsetDays: 168, transitLagDays: 12, prePostQty: 95 },
-  { productCode: 'SP016', lotCode: 'DEMO-SP016-L2', expiryOffsetDays: 266, transitLagDays: 12, prePostQty: 85 },
-  { productCode: 'SP017', lotCode: 'DEMO-SP017-L1', expiryOffsetDays: 140, transitLagDays: 10, prePostQty: 90 },
-  { productCode: 'SP017', lotCode: 'DEMO-SP017-L2', expiryOffsetDays: 212, transitLagDays: 10, prePostQty: 80 },
-  { productCode: 'SP018', lotCode: 'DEMO-SP018-L1', expiryOffsetDays: 298, transitLagDays: 12, prePostQty: 100 },
-  { productCode: 'SP019', lotCode: 'DEMO-SP019-L1', expiryOffsetDays: 180, transitLagDays: 10, prePostQty: 95 },
-  { productCode: 'SP020', lotCode: 'DEMO-SP020-L1', expiryOffsetDays: 230, transitLagDays: 12, prePostQty: 90 },
+  { productCode: 'SP016', lotCode: 'SP016-B0134', expiryOffsetDays: 168, transitLagDays: 12, prePostQty: 95 },
+  { productCode: 'SP016', lotCode: 'SP016-B0147', expiryOffsetDays: 266, transitLagDays: 12, prePostQty: 85 },
+  { productCode: 'SP017', lotCode: 'SP017-B0171', expiryOffsetDays: 140, transitLagDays: 10, prePostQty: 90 },
+  { productCode: 'SP017', lotCode: 'SP017-B0180', expiryOffsetDays: 212, transitLagDays: 10, prePostQty: 80 },
+  { productCode: 'SP018', lotCode: 'SP018-B0149', expiryOffsetDays: 298, transitLagDays: 12, prePostQty: 100 },
+  { productCode: 'SP019', lotCode: 'SP019-B0124', expiryOffsetDays: 180, transitLagDays: 10, prePostQty: 95 },
+  { productCode: 'SP020', lotCode: 'SP020-B0161', expiryOffsetDays: 230, transitLagDays: 12, prePostQty: 90 },
 ];
 
 const BATCH_DEFINITIONS: ReadonlyArray<{
@@ -448,7 +448,7 @@ export function buildDemoPlan(anchorDate: string): DemoPlan {
         const shelfLife = SHELF_LIFE_BY_CODE.get(productCode)!;
         const isYogurt = shelfLife === 45;
 
-        // Kiểm xem sản phẩm đã có lô DEMO-* nào đủ điều kiện giao (FEFO) tại `outDate` chưa
+        // Kiểm xem sản phẩm đã có lô SPxxx-Bnnnn nào đủ điều kiện giao (FEFO) tại `outDate` chưa
         const eligibleActiveLots = internalActiveLots
           .filter(
             (lot) =>
@@ -467,7 +467,7 @@ export function buildDemoPlan(anchorDate: string): DemoPlan {
           const chosen = eligibleActiveLots[0];
           const baseConsume = 50 + ((monthIdx * 7 + productIdx * 11) % 14);
           let consumeQty = baseConsume;
-          if (chosen.lotCode === 'DEMO-SP004-NEAR') {
+          if (chosen.lotCode === 'SP004-B0169') {
             consumeQty = 30;
           } else if (
             chosen.productCode === 'SP003' ||
@@ -495,13 +495,13 @@ export function buildDemoPlan(anchorDate: string): DemoPlan {
           return;
         }
 
-        // Trước khi lô DEMO-* đầu tiên về kho: tạo lô quay vòng lịch sử `HIST-*` đúng shelf_life_days
+        // Trước khi lô SPxxx-Bnnnn đầu tiên về kho: tạo lô quay vòng lịch sử `SPxxx-YYMMnn` đúng shelf_life_days
         const earliestReceipt = earliestActiveReceiptByProduct.get(productCode)!;
         if (outDate < earliestReceipt && inDate < earliestReceipt) {
           const transitLag = isYogurt ? 3 : 10;
           const manufacturedDate = addCalendarDays(inDate, -transitLag);
           const expiryDate = addCalendarDays(manufacturedDate, shelfLife);
-          const lotCode = `HIST-${compactMonth}-B${batch.batchIndex}-${productCode}`;
+          const lotCode = `${productCode}-${compactMonth.slice(2)}${String(batch.batchIndex).padStart(2, '0')}`;
 
           if (isYogurt) {
             yogurtSlotsByMonth.get(monthKey)!.push({
@@ -557,7 +557,7 @@ export function buildDemoPlan(anchorDate: string): DemoPlan {
     }
   });
 
-  // 3. Pass 2: Cân sản lượng lô quay vòng sữa chua `HIST-*` theo tháng (khoảng 170..250 đv/SKU)
+  // 3. Pass 2: Cân sản lượng lô quay vòng sữa chua `SPxxx-YYMMnn` theo tháng (khoảng 170..250 đv/SKU)
   //    để tổng nhập & tổng xuất từng tháng tự nhiên và ổn định sâu trong biên ±30%–±35% suốt 365 ngày.
   const nonYogurtInboundByMonth = new Map<string, number>(monthKeys.map((mk) => [mk, 0]));
   for (const rec of rawInbounds) {
@@ -608,7 +608,7 @@ export function buildDemoPlan(anchorDate: string): DemoPlan {
     }
   });
 
-  // 4. Đưa 40 lô DEMO-* (với initialQuantity = prePostQty + historicalShippedQty) vào chung luồng nhập
+  // 4. Đưa 40 lô SPxxx-Bnnnn (với initialQuantity = prePostQty + historicalShippedQty) vào chung luồng nhập
   for (const lot of internalActiveLots) {
     rawInbounds.push({
       date: lot.receiptDate,
@@ -663,7 +663,7 @@ export function buildDemoPlan(anchorDate: string): DemoPlan {
       { productCode: 'SP005', requestedQty: 60 },
       { productCode: 'SP008', requestedQty: 40 },
     ],
-    shippedItems: [{ productCode: 'SP005', lotCode: 'DEMO-SP005-L1', quantity: 30 }],
+    shippedItems: [{ productCode: 'SP005', lotCode: 'SP005-B0146', quantity: 30 }],
   };
 
   const partialOrderEvent: DemoPartialOrderEventPlan = {
@@ -677,7 +677,7 @@ export function buildDemoPlan(anchorDate: string): DemoPlan {
     shippedItems: partialOrder.shippedItems,
   };
 
-  // 6. Ghép dòng thời gian & tính chính xác tồn trước kiểm kê ngày D - 3 cho DEMO-SP001-L1 (-5) và DEMO-SP003-L1 (0)
+  // 6. Ghép dòng thời gian & tính chính xác tồn trước kiểm kê ngày D - 3 cho SP001-B0118 (-5) và SP003-B0132 (0)
   const stockCountDate = addCalendarDays(anchorDate, -3);
   const stockCountCountedAtIso = toVnIsoTimestamp(stockCountDate, '09:00:00');
   const stockCountApprovedAtIso = toVnIsoTimestamp(stockCountDate, '10:30:00');
@@ -728,8 +728,8 @@ export function buildDemoPlan(anchorDate: string): DemoPlan {
     }
   }
 
-  const sp001L1QtyBeforeCount = runningBalanceBeforeCount.get('SP001::DEMO-SP001-L1') ?? 150;
-  const sp003L1QtyBeforeCount = runningBalanceBeforeCount.get('SP003::DEMO-SP003-L1') ?? 120;
+  const sp001L1QtyBeforeCount = runningBalanceBeforeCount.get('SP001::SP001-B0118') ?? 150;
+  const sp003L1QtyBeforeCount = runningBalanceBeforeCount.get('SP003::SP003-B0132') ?? 120;
 
   const stockCount: DemoStockCountPlan = {
     countedAtIso: stockCountCountedAtIso,
@@ -738,13 +738,13 @@ export function buildDemoPlan(anchorDate: string): DemoPlan {
     items: [
       {
         productCode: 'SP001',
-        lotCode: 'DEMO-SP001-L1',
+        lotCode: 'SP001-B0118',
         countedQty: sp001L1QtyBeforeCount - 5,
         reason: 'Hư hỏng 5 thùng trong quá trình bốc xếp tại khu A',
       },
       {
         productCode: 'SP003',
-        lotCode: 'DEMO-SP003-L1',
+        lotCode: 'SP003-B0132',
         countedQty: sp003L1QtyBeforeCount,
       },
     ],
@@ -764,9 +764,9 @@ export function buildDemoPlan(anchorDate: string): DemoPlan {
   // 7. Xuất danh sách 40 lô activeLots với tồn cuối chính xác tại anchorDate
   const activeLots: DemoActiveLotPlan[] = internalActiveLots.map((lot) => {
     let expectedEndingQty = lot.prePostQty;
-    if (lot.lotCode === 'DEMO-SP001-L1') {
+    if (lot.lotCode === 'SP001-B0118') {
       expectedEndingQty -= 5;
-    } else if (lot.lotCode === 'DEMO-SP005-L1') {
+    } else if (lot.lotCode === 'SP005-B0146') {
       expectedEndingQty -= 30;
     }
     const timeHms = lot.receiptDate === anchorDate ? '00:05:00' : '08:30:00';

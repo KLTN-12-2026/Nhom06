@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { getVnTodayDateString, parseIsoDateStrict } from '../../expiry/domain/vn-date';
 import {
   ProductForecastSummaryItem,
   summarizeProductForecast,
@@ -385,12 +386,17 @@ export class ForecastService {
     }
 
     const productIds = Array.from(groupedByProduct.keys());
+    // Chỉ cộng tồn bán được: lô đang active và chưa hết hạn (cùng điều kiện lọc với FEFO),
+    // để "Số ngày bán hết" không tính cả hàng đã hết hạn hoặc bị khóa.
+    const todayDate = parseIsoDateStrict(getVnTodayDateString());
     const balances =
       productIds.length > 0
         ? await this.prisma.inventoryLotBalance.findMany({
             where: {
               lot: {
                 productId: { in: productIds },
+                status: 'active',
+                expiryDate: { gte: todayDate },
               },
             },
             select: {

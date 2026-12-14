@@ -15,6 +15,11 @@ import { OutboundReceiptsService } from '../../src/modules/outbound/outbound-rec
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { assertDemoSeedAllowed, parseDemoSeedCliArgs } from './demo-guard';
 import { buildDemoPlan } from './demo-plan';
+import {
+  computeSimulatedHistoryShiftDays,
+  getSyntheticSalesLastDate,
+  seedDemandHistory,
+} from './demand-history';
 
 export interface RunDemoSeedOptions {
   reset?: boolean;
@@ -47,7 +52,7 @@ const TRANSACTIONAL_AUDIT_ENTITY_TYPES = [
 
 /**
  * Xóa dữ liệu nghiệp vụ trong một transaction theo thứ tự con → cha (tôn trọng ON DELETE RESTRICT).
- * Giữ nguyên tài khoản, vai trò, quyền, danh mục, ngưỡng HSD và lịch sử nhu cầu SIMULATED.
+ * Giữ nguyên tài khoản, vai trò, quyền, danh mục, ngưỡng HSD. Lịch sử SIMULATED được nạp lại (dời ngày) ở bước 2b.
  */
 async function resetBusinessData(prisma: PrismaService): Promise<void> {
   await prisma.$transaction(
@@ -80,6 +85,16 @@ async function resetBusinessData(prisma: PrismaService): Promise<void> {
     },
     { timeout: 30_000 },
   );
+}
+
+/**
+ * Nạp lại lịch sử SIMULATED từ CSV, dời ngày để ngày cuối sát D - 1. Xóa rồi nạp lại nên chạy
+ * nhiều lần vẫn ra cùng kết quả, kể cả khi base seed đã nạp lại bản gốc chưa dời.
+ */
+async function alignSimulatedHistoryToAnchor(prisma: PrismaService, anchorDate: string): Promise<void> {
+  const shift = computeSimulatedHistoryShiftDays(getSyntheticSalesLastDate(), anchorDate);
+  await prisma.demandHistory.deleteMany({ where: { source: 'SIMULATED' } });
+  await seedDemandHistory(prisma, shift);
 }
 
 async function ensureDemoThresholds(
@@ -220,6 +235,9 @@ export async function runDemoSeed(options: RunDemoSeedOptions = {}): Promise<Run
 
     const anchorDate = getVnTodayDateString();
     const plan = buildDemoPlan(anchorDate);
+
+    // 2b. Dời lịch sử nhu cầu SIMULATED để ngày cuối sát hôm qua (D - 1), tránh dự báo bắt đầu từ quá khứ
+    await alignSimulatedHistoryToAnchor(prisma, anchorDate);
 
     // 3. Cấu hình ngưỡng HSD (GLOBAL lùi effectiveFrom nếu cần + 2 ngưỡng riêng SP002 & nhóm Sữa)
     await ensureDemoThresholds(prisma, thresholdsService, {
@@ -382,11 +400,11 @@ export async function runDemoSeed(options: RunDemoSeedOptions = {}): Promise<Run
       horizonDays: 60,
     });
 
-    // 9. Duyệt sẵn 1 đề xuất PRIORITIZE_FEFO (ưu tiên lô DEMO-SP004-NEAR) & ghi kết quả thực hiện 120 đơn vị
+    // 9. Duyệt sẵn 1 đề xuất PRIORITIZE_FEFO (ưu tiên lô SP004-B0169) & ghi kết quả thực hiện 120 đơn vị
     const proposalsList = await proposalsService.list({ actionType: 'PRIORITIZE_FEFO' });
     const targetProposal =
       proposalsList.items.find(
-        (p) => p.lot.lotCode === 'DEMO-SP004-NEAR' && p.status === 'pending',
+        (p) => p.lot.lotCode === 'SP004-B0169' && p.status === 'pending',
       ) ??
       proposalsList.items.find(
         (p) => p.status === 'pending' && new Prisma.Decimal(p.proposedQty).gte(120),
