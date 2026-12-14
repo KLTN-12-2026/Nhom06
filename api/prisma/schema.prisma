@@ -623,6 +623,8 @@ model LlmExplanation {
   explanationText  String   @map("explanation_text") @db.Text
   validationStatus String   @default("pending") @map("validation_status") @db.VarChar(20)
   errorMessage     String?  @map("error_message") @db.Text
+  /// Kế hoạch AI lập (D-030): { status: valid|invalid|missing, steps, errors }
+  plan             Json?    @db.JsonB
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   proposal TreatmentProposal @relation(fields: [proposalId], references: [id], onDelete: Restrict, onUpdate: Cascade)

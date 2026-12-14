@@ -62,7 +62,7 @@ describe('format-vi & prompt v2 (T-030 AC1)', () => {
   });
 
   it('buildLlmDisplayContext & buildLlmMessages (prompt v2) đính kèm khối hien_thi mà không sửa input gốc', () => {
-    expect(PROMPT_VERSION).toBe('v2');
+    expect(PROMPT_VERSION).toBe('v3');
 
     const snapshotBefore = JSON.stringify(sampleInput);
     const display = buildLlmDisplayContext(sampleInput);

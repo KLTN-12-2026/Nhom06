@@ -271,7 +271,7 @@ describe('LLM Providers (none / mock / openai_compatible + retry T-030)', () => 
       expect(String(warnSpy.mock.calls[0][0])).toContain('lượt 2/3');
       expect(String(warnSpy.mock.calls[1][0])).toContain('lượt 3/3');
 
-      // Kiểm chứng fallback ở ProposalsLlmService: không ném lỗi ra ngoài, lưu status='failed' và promptVersion='v2'
+      // Kiểm chứng fallback ở ProposalsLlmService: không ném lỗi ra ngoài, lưu status='failed' và promptVersion='v3'
       const createdAt = new Date('2026-11-26T10:00:00.000Z');
       const createMock = jest.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
         id: 'exp-fallback-1',
@@ -298,7 +298,7 @@ describe('LLM Providers (none / mock / openai_compatible + retry T-030)', () => 
       expect(createMock).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            promptVersion: 'v2',
+            promptVersion: 'v3',
             validationStatus: 'failed',
             inputSnapshot: highInput,
           }),

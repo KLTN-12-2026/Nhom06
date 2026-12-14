@@ -21,7 +21,7 @@ import {
   RiskLevel,
 } from '../risk/domain/lot-risk.domain';
 import { buildLlmInput, LlmExplanationInput } from './domain/llm-guard';
-import { ProposalPlan } from './domain/plan';
+import { LlmPlanStepOutput, ProposalPlan, toProposalPlanFromLlm } from './domain/plan';
 import {
   ACTION_LABELS,
   compareProposalItems,
@@ -211,10 +211,17 @@ export class ProposalsService {
     private readonly proposalPlanService: ProposalPlanService,
   ) {}
 
-  /** Gắn kế hoạch thực hiện gợi ý (theo quy tắc) vào chi tiết đề xuất; lỗi tính kế hoạch không làm hỏng trang. */
-  private async withPlan(detail: ProposalDetailResponse): Promise<ProposalDetailResponse> {
+  /**
+   * Gắn kế hoạch thực hiện gợi ý (D-030). Dùng kế hoạch AI khi: diễn giải mới nhất có kế hoạch đã qua
+   * rào chắn, lập trong hôm nay (số liệu theo ngày) và cho đúng phương án hiện tại; ngược lại dùng
+   * kế hoạch theo quy tắc. Lỗi tính kế hoạch không làm hỏng trang.
+   */
+  private async withPlan(
+    detail: ProposalDetailResponse,
+    latestLlmRow?: { plan: Prisma.JsonValue | null; createdAt: Date; inputSnapshot: Prisma.JsonValue } | null,
+  ): Promise<ProposalDetailResponse> {
     try {
-      const plan = await this.proposalPlanService.buildRulePlan({
+      const rulePlan = await this.proposalPlanService.buildRulePlan({
         lotId: detail.lot.id,
         productId: detail.product.id,
         unit: detail.product.unit,
@@ -224,6 +231,19 @@ export class ProposalsService {
         actionType: detail.actionType,
         allowedActions: detail.allowedActions,
       });
+      const llmPlan = parseJsonObject<{ status: string; steps: LlmPlanStepOutput[] }>(latestLlmRow?.plan);
+      const llmInputSnapshot = parseJsonObject<{ phuong_an: string }>(latestLlmRow?.inputSnapshot);
+      const usable =
+        latestLlmRow &&
+        llmPlan.status === 'valid' &&
+        Array.isArray(llmPlan.steps) &&
+        llmPlan.steps.length > 0 &&
+        rulePlan.steps.length > 0 &&
+        llmInputSnapshot.phuong_an === detail.actionType &&
+        getVnTodayDateString(latestLlmRow.createdAt) === getVnTodayDateString();
+      const plan = usable
+        ? toProposalPlanFromLlm(llmPlan.steps!, detail.actionType, rulePlan.facts, rulePlan.summary)
+        : rulePlan;
       return { ...detail, plan };
     } catch (error) {
       this.logger.warn(
@@ -419,6 +439,7 @@ export class ProposalsService {
             explanationText: true,
             validationStatus: true,
             errorMessage: true,
+            plan: true,
             createdAt: true,
           },
         },
@@ -616,12 +637,14 @@ export class ProposalsService {
       } satisfies ProposalDetailResponse,
       llmInput,
       ruleSummaryText,
+      latestLlmRow: latestRow,
     };
   }
 
   async getDetail(id: string): Promise<ProposalDetailResponse> {
     const row = await this.loadProposalRecord(id);
-    return this.withPlan(this.extractDetailContext(row).detail);
+    const ctx = this.extractDetailContext(row);
+    return this.withPlan(ctx.detail, ctx.latestLlmRow);
   }
 
   async approve(
@@ -817,7 +840,8 @@ export class ProposalsService {
         { timeout: 10_000 },
       );
 
-      return this.withPlan(this.extractDetailContext(updatedRecord).detail);
+      const ctx = this.extractDetailContext(updatedRecord);
+      return this.withPlan(ctx.detail, ctx.latestLlmRow);
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         throw new ConflictException('Đề xuất đã có quyết định');
