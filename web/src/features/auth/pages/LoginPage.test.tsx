@@ -44,7 +44,8 @@ describe('LoginPage', () => {
 
     renderLoginPage();
 
-    expect(screen.getByText(/Tài khoản dùng thử:/i)).toBeInTheDocument();
+    // Gợi ý tài khoản dùng thử chỉ hiện khi bật VITE_SHOW_DEMO_ACCOUNTS
+    expect(screen.queryByText(/Tài khoản dùng thử:/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
 
     expect(await screen.findByText('Vui lòng nhập tên đăng nhập')).toBeInTheDocument();
