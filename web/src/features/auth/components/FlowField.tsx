@@ -42,10 +42,10 @@ export function FlowField({ className }: { className?: string }) {
     >
       <defs>
         <linearGradient id="kho-flow-stroke" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#5b8fd6" stopOpacity="0" />
-          <stop offset="0.3" stopColor="#5b8fd6" stopOpacity="0.55" />
-          <stop offset="0.65" stopColor="#4cc2a9" stopOpacity="0.6" />
-          <stop offset="1" stopColor="#4cc2a9" stopOpacity="0.05" />
+          <stop offset="0" stopColor="#14365c" stopOpacity="0" />
+          <stop offset="0.3" stopColor="#14365c" stopOpacity="0.45" />
+          <stop offset="0.6" stopColor="#2f6fb5" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#17917e" stopOpacity="0.1" />
         </linearGradient>
       </defs>
 
@@ -70,7 +70,7 @@ export function FlowField({ className }: { className?: string }) {
               d={PATHS[idx]}
               pathLength={100}
               className="lg-pulse"
-              stroke="#dcecff"
+              stroke="#2f6fb5"
               strokeWidth={1.8}
               strokeLinecap="round"
               style={{ animationDelay: `${-k * 1.7}s`, animationDuration: `${7 + (k % 3) * 1.5}s` }}
