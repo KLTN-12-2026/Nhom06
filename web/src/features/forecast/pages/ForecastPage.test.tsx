@@ -155,7 +155,7 @@ describe('ForecastPage (T-012 AC8)', () => {
 
     expect(screen.getByText('01/12/2024 - 23/09/2026')).toBeInTheDocument();
     expect(screen.getByText('(mô phỏng)')).toBeInTheDocument();
-    expect(screen.getByText('Nhu cầu thực tế 90 ngày gần nhất')).toBeInTheDocument();
+    expect(screen.getByText('Nhu cầu 90 ngày gần nhất')).toBeInTheDocument();
     expect(screen.getByTestId('demand-history-chart')).toBeInTheDocument();
     expect(screen.getByText('Thông tin lượt chạy')).toBeInTheDocument();
     expect(screen.getByText(/Lượt chạy lúc \d{2}:\d{2} ngày 23\/11\/2026/)).toBeInTheDocument();
