@@ -290,6 +290,18 @@ describe('ForecastService (T-012 AC4, AC5)', () => {
       baselineQty: '24.000',
       onHandQty: '100.000',
     });
+    // Tồn dùng cho "Số ngày bán hết" chỉ gồm lô active, chưa hết hạn (không cộng hàng hết hạn/bị khóa)
+    expect(prisma.inventoryLotBalance.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          lot: {
+            productId: { in: ['prod-1'] },
+            status: 'active',
+            expiryDate: { gte: expect.any(Date) },
+          },
+        },
+      }),
+    );
   });
 
   it('T-019 AC4: getProductForecast hỗ trợ cả lượt FULL (theo runId lẫn mặc định mới nhất)', async () => {
