@@ -86,13 +86,16 @@ export function LoginPage() {
 
       <main className="relative z-10 mx-auto grid w-full max-w-[1200px] flex-1 items-center gap-12 px-6 py-12 sm:px-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-20">
         <section>
-          <h2 className="lg-display text-[44px] leading-[1.02] sm:text-[68px]">
-            <span className="lg-rise block" style={{ animationDelay: '120ms' }}>
+          <h2>
+            <span
+              className="lg-rise lg-display block text-[40px] leading-[1.15] sm:text-[60px]"
+              style={{ animationDelay: '120ms' }}
+            >
               Quản lý kho
             </span>{' '}
             <span
-              className="lg-rise mt-3 block text-[26px] leading-tight tracking-[-0.03em] text-[#9aa4b1] sm:text-[40px]"
-              style={{ animationDelay: '240ms', textWrap: 'balance' }}
+              className="lg-rise mt-4 block text-[20px] font-light leading-snug text-[#9aa4b1] sm:text-[26px]"
+              style={{ animationDelay: '240ms' }}
             >
               {CENTRAL_WAREHOUSE_NAME}
             </span>
