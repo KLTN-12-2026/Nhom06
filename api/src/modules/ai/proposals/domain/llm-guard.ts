@@ -1,5 +1,13 @@
 import { Prisma } from '@prisma/client';
 import { RiskLevel } from '../../risk/domain/lot-risk.domain';
+import {
+  LlmPlanInput,
+  LlmPlanStepOutput,
+  planAllowedDates,
+  planAllowedNumbers,
+  validateLlmPlan,
+  ValidateLlmPlanResult,
+} from './plan';
 import { ProposalActionType } from './rules';
 
 export const MAX_EXPLANATION_LENGTH = 1500;
@@ -19,6 +27,8 @@ export interface LlmExplanationInput {
   phuong_an: ProposalActionType;
   luong_de_xuat: number;
   allowed_actions: ProposalActionType[];
+  /** Số liệu để AI lập kế hoạch thực hiện (D-030); không có thì AI chỉ diễn giải như prompt v2 */
+  ke_hoach?: LlmPlanInput;
 }
 
 export interface BuildLlmInputParams {
@@ -44,6 +54,8 @@ export interface ValidateLlmOutputResult {
   action?: ProposalActionType;
   numbers?: Record<string, number>;
   errors: string[];
+  /** Kết quả kiểm tra kế hoạch AI (độc lập với phần diễn giải) */
+  plan?: ValidateLlmPlanResult;
 }
 
 const NUMERIC_INPUT_KEYS = [
@@ -236,36 +248,61 @@ export function validateLlmOutput(
     normalizedNumbers[key] = Number(actualDecimal.toString());
   }
 
-  // Kiểm tra mọi ngày & số xuất hiện trong văn bản explanation
-  if (explanation.length > 0 && explanation.length <= MAX_EXPLANATION_LENGTH) {
-    const dateParts = parseIsoDateParts(input.han_su_dung);
-    const allowedDecimals: Prisma.Decimal[] = [
-      new Prisma.Decimal(input.ton_luc_phan_tich),
-      new Prisma.Decimal(input.nhu_cau_phan_bo_duoc),
-      new Prisma.Decimal(input.tieu_thu_uoc_tinh),
-      new Prisma.Decimal(input.ton_du_uoc_tinh),
-      new Prisma.Decimal(input.luong_de_xuat),
-      new Prisma.Decimal(input.so_ngay_con_lai),
-      new Prisma.Decimal(Math.abs(input.so_ngay_con_lai)),
-    ];
-    if (dateParts) {
-      allowedDecimals.push(
-        new Prisma.Decimal(dateParts.day),
-        new Prisma.Decimal(dateParts.month),
-        new Prisma.Decimal(dateParts.year),
-      );
+  // Kế hoạch AI (D-030): kiểm tra độc lập, không làm hỏng phần diễn giải
+  let planResult: ValidateLlmPlanResult | undefined;
+  if (input.ke_hoach) {
+    planResult = validateLlmPlan((parsed as Record<string, unknown>).ke_hoach, input.ke_hoach, {
+      phuongAn: input.phuong_an,
+      allowedActions: input.allowed_actions,
+    });
+  }
+  const validPlanSteps: LlmPlanStepOutput[] = planResult?.status === 'valid' ? planResult.steps : [];
+
+  // Tập số, ngày và mã được phép xuất hiện trong lời văn (diễn giải và ghi chú kế hoạch)
+  const allowedDates: string[] = [input.han_su_dung];
+  const allowedDecimals: Prisma.Decimal[] = [
+    new Prisma.Decimal(input.ton_luc_phan_tich),
+    new Prisma.Decimal(input.nhu_cau_phan_bo_duoc),
+    new Prisma.Decimal(input.tieu_thu_uoc_tinh),
+    new Prisma.Decimal(input.ton_du_uoc_tinh),
+    new Prisma.Decimal(input.luong_de_xuat),
+    new Prisma.Decimal(input.so_ngay_con_lai),
+    new Prisma.Decimal(Math.abs(input.so_ngay_con_lai)),
+  ];
+  const identifierList: string[] = [input.ten_san_pham, input.ma_lo, input.san_pham];
+  if (input.ke_hoach) {
+    for (const value of planAllowedNumbers(input.ke_hoach, validPlanSteps)) {
+      allowedDecimals.push(new Prisma.Decimal(value));
     }
+    allowedDates.push(...planAllowedDates(input.ke_hoach, validPlanSteps));
+    identifierList.push(...input.ke_hoach.dai_ly.map((d) => d.ma_dai_ly));
+    if (input.ke_hoach.ma_nha_cung_cap) identifierList.push(input.ke_hoach.ma_nha_cung_cap);
+  }
+  const allowedDateParts = allowedDates
+    .map((d) => parseIsoDateParts(d))
+    .filter((d): d is { year: number; month: number; day: number } => d !== null);
+  for (const parts of allowedDateParts) {
+    allowedDecimals.push(
+      new Prisma.Decimal(parts.day),
+      new Prisma.Decimal(parts.month),
+      new Prisma.Decimal(parts.year),
+    );
+  }
+  const isAllowedDate = (y: number, m: number, d: number) =>
+    allowedDateParts.some((p) => p.year === y && p.month === m && p.day === d);
 
-    let textToScan = explanation;
+  // Loại bỏ đúng tên sản phẩm, mã lô, mã sản phẩm, mã đại lý, mã NCC (ưu tiên chuỗi dài trước)
+  // theo biên chữ-số Unicode để tránh nhận nhầm chữ số trong tên/mã (vd "180ml lốc 4")
+  const identifiers = identifierList
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0)
+    .sort((a, b) => b.length - a.length);
 
-    // Loại bỏ đúng tên sản phẩm, mã lô và mã sản phẩm (ưu tiên chuỗi dài trước)
-    // theo biên chữ-số Unicode để tránh nhận nhầm chữ số trong tên/mã (vd "180ml lốc 4")
-    const identifiers = [input.ten_san_pham, input.ma_lo, input.san_pham]
-      .filter((item): item is string => typeof item === 'string')
-      .map((item) => item.trim())
-      .filter((item) => item.length > 0)
-      .sort((a, b) => b.length - a.length);
-
+  /** Trả danh sách số / ngày trong văn bản không có trong dữ liệu nguồn. */
+  const scanText = (text: string): string[] => {
+    const found: string[] = [];
+    let textToScan = text;
     for (const trimmedId of identifiers) {
       const idRegex = new RegExp(
         `(?<![\\p{L}\\p{N}])${escapeRegExp(trimmedId)}(?![\\p{L}\\p{N}])`,
@@ -273,32 +310,19 @@ export function validateLlmOutput(
       );
       textToScan = textToScan.replace(idRegex, ' ');
     }
-
     // Đối chiếu toàn vẹn ngày dd/MM/yyyy và YYYY-MM-DD trước khi quét số đơn lẻ
     textToScan = textToScan.replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g, (full, d, m, y) => {
-      if (
-        !dateParts ||
-        Number(d) !== dateParts.day ||
-        Number(m) !== dateParts.month ||
-        Number(y) !== dateParts.year
-      ) {
-        errors.push(`Có số liệu không có trong dữ liệu nguồn: ngày ${full}`);
+      if (!isAllowedDate(Number(y), Number(m), Number(d))) {
+        found.push(`Có số liệu không có trong dữ liệu nguồn: ngày ${full}`);
       }
       return ' ';
     });
-
     textToScan = textToScan.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (full, y, m, d) => {
-      if (
-        !dateParts ||
-        Number(y) !== dateParts.year ||
-        Number(m) !== dateParts.month ||
-        Number(d) !== dateParts.day
-      ) {
-        errors.push(`Có số liệu không có trong dữ liệu nguồn: ngày ${full}`);
+      if (!isAllowedDate(Number(y), Number(m), Number(d))) {
+        found.push(`Có số liệu không có trong dữ liệu nguồn: ngày ${full}`);
       }
       return ' ';
     });
-
     const numberTokens = textToScan.match(/(?:(?<=^|[\s(])-)?\d+(?:[.,]\d+)*/g) ?? [];
     for (const token of numberTokens) {
       const candidates = parseTextNumberCandidates(token);
@@ -306,13 +330,28 @@ export function validateLlmOutput(
         candidates.length > 0 &&
         candidates.some((cand) => allowedDecimals.some((allowed) => cand.equals(allowed)));
       if (!matched) {
-        errors.push(`Có số liệu không có trong dữ liệu nguồn: ${token}`);
+        found.push(`Có số liệu không có trong dữ liệu nguồn: ${token}`);
       }
+    }
+    return found;
+  };
+
+  if (explanation.length > 0 && explanation.length <= MAX_EXPLANATION_LENGTH) {
+    errors.push(...scanText(explanation));
+  }
+
+  // Ghi chú từng bước kế hoạch cũng chỉ được dùng số / ngày / mã có nguồn
+  if (planResult?.status === 'valid') {
+    const noteErrors = planResult.steps.flatMap((step, index) =>
+      scanText(step.ghi_chu).map((message) => `Kế hoạch bước ${index + 1}: ${message}`),
+    );
+    if (noteErrors.length > 0) {
+      planResult = { status: 'invalid', steps: [], errors: noteErrors };
     }
   }
 
   if (errors.length > 0) {
-    return { status: 'invalid', errors };
+    return { status: 'invalid', errors, plan: planResult };
   }
 
   return {
@@ -321,5 +360,6 @@ export function validateLlmOutput(
     action: rawAction as ProposalActionType,
     numbers: normalizedNumbers,
     errors: [],
+    plan: planResult,
   };
 }

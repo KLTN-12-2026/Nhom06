@@ -336,3 +336,245 @@ export function buildRulePlan(
 
   return { source: 'rule', actionType, steps, summary, facts };
 }
+
+// ---------------------------------------------------------------------------
+// Kế hoạch do AI lập (PR B): dữ liệu gửi AI và rào chắn kiểm tra kế hoạch AI trả về
+// ---------------------------------------------------------------------------
+
+export const MAX_PLAN_STEPS = 6;
+export const MAX_PLAN_NOTE_LENGTH = 300;
+
+/** Số liệu kế hoạch gửi cho AI. Chỉ gửi mã đại lý / mã NCC, không gửi tên (giữ nguyên tắc D-026). */
+export interface LlmPlanInput {
+  ngay_danh_gia: string;
+  han_xuat_chot: string;
+  so_ngay_con_xuat_duoc: number;
+  so_ngay_giao_toi_thieu: number;
+  ton_du_can_xu_ly: number;
+  dai_ly: Array<{
+    ma_dai_ly: string;
+    da_nhan_90_ngay: number;
+    trung_binh_ngay: number;
+    nhan_them_uoc_tinh: number;
+  }>;
+  ma_nha_cung_cap: string | null;
+  giam_toi_da_phan_tram: number | null;
+  khoang_ngay_khuyen_mai: [number, number] | null;
+  ke_hoach_quy_tac: LlmPlanStepOutput[];
+}
+
+/** Một bước kế hoạch theo định dạng AI trả về. */
+export interface LlmPlanStepOutput {
+  hanh_dong: ProposalActionType;
+  ma_dai_ly: string | null;
+  so_luong: number;
+  han: string | null;
+  giam_phan_tram: number | null;
+  ghi_chu: string;
+}
+
+export interface ValidateLlmPlanResult {
+  status: 'valid' | 'invalid' | 'missing';
+  steps: LlmPlanStepOutput[];
+  errors: string[];
+}
+
+function toNumber(value: string): number {
+  return Number(new Prisma.Decimal(value).toString());
+}
+
+export function buildLlmPlanInput(facts: PlanFacts, rulePlan: ProposalPlan): LlmPlanInput {
+  return {
+    ngay_danh_gia: facts.evaluationDate,
+    han_xuat_chot: facts.shipByDate,
+    so_ngay_con_xuat_duoc: facts.daysToShip,
+    so_ngay_giao_toi_thieu: facts.minDeliveryDays,
+    ton_du_can_xu_ly: toNumber(facts.surplusQty),
+    dai_ly: facts.agencyCandidates.map((agency) => ({
+      ma_dai_ly: agency.agencyCode,
+      da_nhan_90_ngay: toNumber(agency.qtyInLookback),
+      trung_binh_ngay: toNumber(agency.avgDailyQty),
+      nhan_them_uoc_tinh: toNumber(agency.absorbableQty),
+    })),
+    ma_nha_cung_cap: facts.supplier?.code ?? null,
+    giam_toi_da_phan_tram: facts.promotion?.maxDiscountPct ?? null,
+    khoang_ngay_khuyen_mai: facts.promotion ? [facts.promotion.minDays, facts.promotion.maxDays] : null,
+    ke_hoach_quy_tac: rulePlan.steps.map((step) => ({
+      hanh_dong: step.action,
+      ma_dai_ly: step.agencyCode,
+      so_luong: toNumber(step.qty),
+      han: step.deadline,
+      giam_phan_tram: step.discountPct,
+      // Ghi chú quy tắc có tên đại lý / NCC: không gửi cho AI, AI tự viết ghi chú từ mã
+      ghi_chu: '',
+    })),
+  };
+}
+
+/** Các số được phép xuất hiện trong lời văn khi có số liệu kế hoạch (ngoài các số của lô). */
+export function planAllowedNumbers(plan: LlmPlanInput, validSteps: LlmPlanStepOutput[]): number[] {
+  const numbers = [
+    plan.so_ngay_con_xuat_duoc,
+    plan.so_ngay_giao_toi_thieu,
+    plan.ton_du_can_xu_ly,
+    ...plan.dai_ly.flatMap((d) => [d.da_nhan_90_ngay, d.trung_binh_ngay, d.nhan_them_uoc_tinh]),
+    ...plan.ke_hoach_quy_tac.map((s) => s.so_luong),
+    ...validSteps.map((s) => s.so_luong),
+    90,
+  ];
+  if (plan.giam_toi_da_phan_tram !== null) numbers.push(plan.giam_toi_da_phan_tram);
+  if (plan.khoang_ngay_khuyen_mai) numbers.push(...plan.khoang_ngay_khuyen_mai);
+  for (const step of [...plan.ke_hoach_quy_tac, ...validSteps]) {
+    if (step.giam_phan_tram !== null) numbers.push(step.giam_phan_tram);
+  }
+  return numbers;
+}
+
+/** Các ngày được phép xuất hiện trong lời văn khi có số liệu kế hoạch. */
+export function planAllowedDates(plan: LlmPlanInput, validSteps: LlmPlanStepOutput[]): string[] {
+  const dates = [plan.ngay_danh_gia, plan.han_xuat_chot];
+  for (const step of [...plan.ke_hoach_quy_tac, ...validSteps]) {
+    if (step.han) dates.push(step.han);
+  }
+  return dates;
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Rào chắn kiểm tra kế hoạch AI trả về (D-030). Không đạt bất kỳ điều nào → 'invalid' và hệ thống
+ * dùng kế hoạch theo quy tắc. Kiểm tra số liệu trong ghi chú do validateLlmOutput làm (dùng chung bộ quét).
+ */
+export function validateLlmPlan(
+  raw: unknown,
+  plan: LlmPlanInput,
+  context: { phuongAn: ProposalActionType; allowedActions: readonly ProposalActionType[] },
+): ValidateLlmPlanResult {
+  if (raw === undefined || raw === null) {
+    return { status: 'missing', steps: [], errors: [] };
+  }
+  if (!Array.isArray(raw)) {
+    return { status: 'invalid', steps: [], errors: ['Kế hoạch: phải là danh sách bước'] };
+  }
+  // Bước có số lượng đúng bằng 0 không làm gì: bỏ qua thay vì loại cả kế hoạch
+  raw = raw.filter((item) => !(isPlainRecord(item) && item.so_luong === 0));
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return { status: 'invalid', steps: [], errors: ['Kế hoạch: phải là danh sách bước không rỗng'] };
+  }
+  if (raw.length > MAX_PLAN_STEPS) {
+    return { status: 'invalid', steps: [], errors: [`Kế hoạch: tối đa ${MAX_PLAN_STEPS} bước`] };
+  }
+
+  const errors: string[] = [];
+  const steps: LlmPlanStepOutput[] = [];
+  const agencyCodes = new Set(plan.dai_ly.map((d) => d.ma_dai_ly));
+  const maxDeadline = plan.han_xuat_chot > plan.ngay_danh_gia ? plan.han_xuat_chot : plan.ngay_danh_gia;
+  let total = new Prisma.Decimal(0);
+
+  raw.forEach((item, index) => {
+    const label = `Kế hoạch bước ${index + 1}`;
+    if (!isPlainRecord(item)) {
+      errors.push(`${label}: sai định dạng`);
+      return;
+    }
+    const action = item.hanh_dong;
+    if (typeof action !== 'string' || !context.allowedActions.includes(action as ProposalActionType)) {
+      errors.push(`${label}: hành động ngoài danh sách cho phép`);
+      return;
+    }
+    if (index === 0 && action !== context.phuongAn) {
+      errors.push(`${label}: bước đầu tiên phải là phương án đã chọn`);
+    }
+
+    const agency = item.ma_dai_ly ?? null;
+    if (agency !== null && (typeof agency !== 'string' || !agencyCodes.has(agency))) {
+      errors.push(`${label}: đại lý không có trong danh sách hệ thống cung cấp`);
+    }
+
+    const qty = typeof item.so_luong === 'number' && Number.isFinite(item.so_luong) ? item.so_luong : NaN;
+    if (!(qty > 0)) {
+      errors.push(`${label}: số lượng phải lớn hơn 0`);
+    } else {
+      total = total.plus(new Prisma.Decimal(qty));
+    }
+
+    const deadline = item.han ?? null;
+    if (deadline !== null) {
+      if (typeof deadline !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) {
+        errors.push(`${label}: hạn sai định dạng`);
+      } else if (deadline < plan.ngay_danh_gia || deadline > maxDeadline) {
+        errors.push(`${label}: hạn phải từ hôm nay đến hạn xuất chót`);
+      }
+    }
+
+    const discount = item.giam_phan_tram ?? null;
+    if (discount !== null) {
+      if (typeof discount !== 'number' || !Number.isFinite(discount) || discount <= 0) {
+        errors.push(`${label}: mức giảm không hợp lệ`);
+      } else if (plan.giam_toi_da_phan_tram === null || discount > plan.giam_toi_da_phan_tram) {
+        errors.push(`${label}: mức giảm vượt chính sách khuyến mãi`);
+      }
+    }
+
+    const note = typeof item.ghi_chu === 'string' ? item.ghi_chu.trim() : '';
+    if (note.length > MAX_PLAN_NOTE_LENGTH) {
+      errors.push(`${label}: ghi chú quá ${MAX_PLAN_NOTE_LENGTH} ký tự`);
+    }
+
+    steps.push({
+      hanh_dong: action as ProposalActionType,
+      ma_dai_ly: typeof agency === 'string' ? agency : null,
+      so_luong: qty,
+      han: typeof deadline === 'string' ? deadline : null,
+      giam_phan_tram: typeof discount === 'number' ? discount : null,
+      ghi_chu: note,
+    });
+  });
+
+  if (total.gt(new Prisma.Decimal(plan.ton_du_can_xu_ly).plus('0.001'))) {
+    errors.push('Kế hoạch: tổng số lượng vượt tồn dư');
+  }
+
+  return errors.length > 0
+    ? { status: 'invalid', steps: [], errors }
+    : { status: 'valid', steps, errors: [] };
+}
+
+/** Chuyển kế hoạch AI đã kiểm tra sang dạng hiển thị, bổ sung tên đại lý từ số liệu hệ thống. */
+export function toProposalPlanFromLlm(
+  steps: LlmPlanStepOutput[],
+  actionType: ProposalActionType,
+  facts: PlanFacts,
+  summary: string,
+): ProposalPlan {
+  const names = new Map(facts.agencyCandidates.map((a) => [a.agencyCode, a.agencyName]));
+  // AI chỉ biết mã đại lý: khi hiển thị thay mã bằng "tên (mã)" cho dễ đọc
+  const withNames = (note: string) =>
+    facts.agencyCandidates.reduce(
+      (text, agency) =>
+        text.replace(
+          new RegExp(`(?<![\\p{L}\\p{N}(])${agency.agencyCode}(?![\\p{L}\\p{N}])`, 'gu'),
+          `${agency.agencyName} (${agency.agencyCode})`,
+        ),
+      note,
+    );
+  return {
+    source: 'llm',
+    actionType,
+    summary,
+    facts,
+    steps: steps.map((step, index) => ({
+      order: index + 1,
+      action: step.hanh_dong,
+      actionLabel: ACTION_LABELS[step.hanh_dong],
+      agencyCode: step.ma_dai_ly,
+      agencyName: step.ma_dai_ly ? (names.get(step.ma_dai_ly) ?? null) : null,
+      qty: new Prisma.Decimal(step.so_luong).toFixed(QUANTITY_DECIMAL_PLACES),
+      deadline: step.han,
+      discountPct: step.giam_phan_tram,
+      note: withNames(step.ghi_chu),
+    })),
+  };
+}
