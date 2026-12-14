@@ -16,3 +16,6 @@ export const CENTRAL_WAREHOUSE_NAME = readDisplaySetting(
   import.meta.env.VITE_WAREHOUSE_NAME,
   DEFAULT_WAREHOUSE_NAME,
 );
+
+// Hiện gợi ý tài khoản dùng thử dưới form đăng nhập (chỉ bật khi trình diễn): VITE_SHOW_DEMO_ACCOUNTS=true
+export const SHOW_DEMO_ACCOUNTS = import.meta.env.VITE_SHOW_DEMO_ACCOUNTS?.trim() === 'true';
