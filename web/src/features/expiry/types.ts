@@ -133,3 +133,17 @@ export interface CreateOverrideThresholdPayload {
 export interface UpdateOverrideThresholdPayload {
   warningDays: number;
 }
+
+/** Chính sách khuyến mãi theo số ngày còn lại của lô (D-030) */
+export interface PromotionPolicy {
+  id: string;
+  minDays: number;
+  maxDays: number;
+  maxDiscountPct: number;
+}
+
+export interface PromotionPolicyInput {
+  minDays: number;
+  maxDays: number;
+  maxDiscountPct: number;
+}

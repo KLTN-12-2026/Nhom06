@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -20,6 +21,7 @@ import {
   RiskLevel,
 } from '../risk/domain/lot-risk.domain';
 import { buildLlmInput, LlmExplanationInput } from './domain/llm-guard';
+import { ProposalPlan } from './domain/plan';
 import {
   ACTION_LABELS,
   compareProposalItems,
@@ -31,6 +33,7 @@ import {
 import { ExplainProposalDto } from './dto/explain-proposal.dto';
 import { ListProposalsQueryDto } from './dto/list-proposals-query.dto';
 import { ApproveProposalDto, RejectProposalDto } from './dto/proposal-decision.dto';
+import { ProposalPlanService } from './proposal-plan.service';
 import { ProposalExplanationView, ProposalsLlmService } from './proposals-llm.service';
 
 export interface ProposalSnapshotData {
@@ -159,6 +162,8 @@ export interface ProposalDetailResponse {
   llmDemoToggleEnabled: boolean;
   decision: ProposalDecisionView | null;
   execution: ProposalExecutionBriefView | null;
+  /** Kế hoạch thực hiện gợi ý cho phương án (D-030) */
+  plan: ProposalPlan | null;
 }
 
 export interface ExplainProposalResponse {
@@ -197,11 +202,36 @@ function deriveFallbackState(explanation: ProposalExplanationView | null): {
 
 @Injectable()
 export class ProposalsService {
+  private readonly logger = new Logger(ProposalsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     private readonly proposalsLlmService: ProposalsLlmService,
+    private readonly proposalPlanService: ProposalPlanService,
   ) {}
+
+  /** Gắn kế hoạch thực hiện gợi ý (theo quy tắc) vào chi tiết đề xuất; lỗi tính kế hoạch không làm hỏng trang. */
+  private async withPlan(detail: ProposalDetailResponse): Promise<ProposalDetailResponse> {
+    try {
+      const plan = await this.proposalPlanService.buildRulePlan({
+        lotId: detail.lot.id,
+        productId: detail.product.id,
+        unit: detail.product.unit,
+        expiryDate: detail.lot.expiryDate,
+        proposedQty: detail.proposedQty,
+        currentOnHandQty: detail.lot.currentOnHandQty,
+        actionType: detail.actionType,
+        allowedActions: detail.allowedActions,
+      });
+      return { ...detail, plan };
+    } catch (error) {
+      this.logger.warn(
+        `Không tính được kế hoạch cho đề xuất ${detail.id}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return { ...detail, plan: null };
+    }
+  }
 
   isDemoToggleEnabled(): boolean {
     return this.configService.get<string>('LLM_DEMO_TOGGLE') === 'true';
@@ -582,6 +612,7 @@ export class ProposalsService {
               linkedOutboundId: row.execution.linkedOutboundId,
             }
           : null,
+        plan: null,
       } satisfies ProposalDetailResponse,
       llmInput,
       ruleSummaryText,
@@ -590,7 +621,7 @@ export class ProposalsService {
 
   async getDetail(id: string): Promise<ProposalDetailResponse> {
     const row = await this.loadProposalRecord(id);
-    return this.extractDetailContext(row).detail;
+    return this.withPlan(this.extractDetailContext(row).detail);
   }
 
   async approve(
@@ -786,7 +817,7 @@ export class ProposalsService {
         { timeout: 10_000 },
       );
 
-      return this.extractDetailContext(updatedRecord).detail;
+      return this.withPlan(this.extractDetailContext(updatedRecord).detail);
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         throw new ConflictException('Đề xuất đã có quyết định');

@@ -17,6 +17,7 @@ import {
 import { LlmInputPanel } from '../components/LlmInputPanel';
 import { ProposalDecisionCard } from '../components/ProposalDecisionCard';
 import { ProposalExplanationBlock } from '../components/ProposalExplanationBlock';
+import { ProposalPlanCard } from '../components/ProposalPlanCard';
 import { formatRemainingDaysText, PROPOSAL_STATUS_META } from '../constants';
 import { useExplainProposalMutation, useProposalDetailQuery } from '../hooks';
 
@@ -192,6 +193,13 @@ export function ProposalDetailPage() {
               {canViewLlmInput && <LlmInputPanel llmInput={proposal.llmInput} />}
             </CardContent>
           </Card>
+
+          <div className="mt-6">
+            {/* Đề xuất đã từ chối / hoàn thành thì kế hoạch không còn ý nghĩa */}
+            {proposal.status !== 'rejected' && proposal.status !== 'completed' && (
+              <ProposalPlanCard plan={proposal.plan ?? null} />
+            )}
+          </div>
         </div>
 
         {/* Cột phải (1/3): Card Quyết định (mockup 22 → 25 → 26) + Card Tình trạng lô hiện tại */}
