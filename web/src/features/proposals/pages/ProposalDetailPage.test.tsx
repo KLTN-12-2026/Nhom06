@@ -198,7 +198,7 @@ describe('ProposalDetailPage — Diễn giải LLM & Khối Quyết định (T-0
 
     await user.click(screen.getByText('Số liệu dùng để diễn giải'));
     expect(screen.getByText('Phương án được phép')).toBeInTheDocument();
-    expect(screen.getByText('Cân nhắc khuyến mãi')).toBeInTheDocument();
+    expect(screen.getByText('Cân nhắc khuyến mãi', { selector: 'li' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Xem dạng JSON' }));
     expect(screen.getByText(/"ton_du_uoc_tinh": 251/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Ẩn dạng JSON' }));
@@ -441,7 +441,7 @@ describe('ProposalDetailPage — Diễn giải LLM & Khối Quyết định (T-0
     expect(screen.getByText('Phê duyệt đề xuất này?')).toBeInTheDocument();
     expect(
       screen.getByText(
-        /Quyết định được ghi lại nhưng không tạo phiếu xuất hoặc trừ tồn kho\./,
+        /Phương án: Liên hệ đại lý đẩy hàng\. Quyết định và kế hoạch được ghi lại nhưng không tạo phiếu xuất hoặc trừ tồn kho\./,
       ),
     ).toBeInTheDocument();
 
@@ -460,6 +460,74 @@ describe('ProposalDetailPage — Diễn giải LLM & Khối Quyết định (T-0
     // Mockup 26: nút phụ viền & chữ màu --info (variant="secondary")
     expect(executionsLink.className).toContain('text-info');
     expect(screen.queryByRole('button', { name: 'Từ chối' })).not.toBeInTheDocument();
+  });
+
+  it('D-030: chọn phương án khác → thẻ kế hoạch xem trước đổi theo, phê duyệt gửi kèm phương án đã chọn', async () => {
+    let currentDetail = makeDetail();
+    const approveCalls: unknown[] = [];
+    const previewUrls: string[] = [];
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/proposals/prop-1/plan-preview')) {
+        previewUrls.push(url);
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            source: 'rule',
+            actionType: 'RETURN_TO_SUPPLIER',
+            summary: 'Trả nhà cung cấp cho 251 thùng tồn dư, trước 25/11/2026.',
+            steps: [
+              {
+                order: 1,
+                action: 'RETURN_TO_SUPPLIER',
+                actionLabel: 'Trả nhà cung cấp',
+                agencyCode: null,
+                agencyName: null,
+                qty: '251.000',
+                deadline: '2026-11-25',
+                discountPct: null,
+                note: 'Liên hệ NCC01 Công ty Sữa Miền Trung thỏa thuận trả hàng.',
+              },
+            ],
+            facts: {
+              evaluationDate: '2026-11-22', expiryDate: '2026-12-02', daysRemaining: 10, minDeliveryDays: 7,
+              shipByDate: '2026-11-25', daysToShip: 4, surplusQty: '251.000', unit: 'thùng', lookbackDays: 90,
+              agencyCandidates: [], supplier: { code: 'NCC01', name: 'Công ty Sữa Miền Trung' }, promotion: null,
+            },
+          }),
+        } as Response;
+      }
+      if (url.endsWith('/proposals/prop-1/approve') && init?.method === 'POST') {
+        approveCalls.push(JSON.parse(String(init.body ?? '{}')));
+        currentDetail = makeDetail({ status: 'approved', actionType: 'RETURN_TO_SUPPLIER', actionLabel: 'Trả nhà cung cấp' });
+        return { ok: true, status: 201, json: async () => currentDetail } as Response;
+      }
+      return { ok: true, status: 200, json: async () => currentDetail } as Response;
+    });
+
+    const user = userEvent.setup();
+    renderDetailPage();
+
+    const select = await screen.findByLabelText('Phương án sẽ thực hiện');
+    await user.selectOptions(select, 'RETURN_TO_SUPPLIER');
+
+    const card = await screen.findByTestId('proposal-plan-card');
+    await waitFor(() => {
+      expect(card).toHaveTextContent('Kế hoạch cho phương án đã chọn (xem trước)');
+    });
+    expect(screen.getByTestId('proposal-plan-card')).toHaveTextContent('Liên hệ NCC01');
+    expect(previewUrls[0]).toContain('actionType=RETURN_TO_SUPPLIER');
+
+    await user.click(screen.getByRole('button', { name: 'Phê duyệt' }));
+    expect(screen.getByText(/Phương án: Trả nhà cung cấp\./)).toBeInTheDocument();
+    const confirmButtons = screen.getAllByRole('button', { name: 'Phê duyệt' });
+    await user.click(confirmButtons[confirmButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(approveCalls).toEqual([{ note: null, actionType: 'RETURN_TO_SUPPLIER' }]);
+    });
   });
 
   it('T-019 AC2 + AC3: nút "Xem trong tồn kho" trỏ /inventory?lotId= (thêm includeEmpty=true khi tồn = 0) và lưới xếp dọc ở 390px', async () => {

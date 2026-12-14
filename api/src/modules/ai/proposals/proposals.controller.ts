@@ -14,7 +14,7 @@ import { Permissions } from '../../../common/decorators/permissions.decorator';
 import { AuthenticatedUser } from '../../../common/types/authenticated-user.type';
 import { ExplainProposalDto } from './dto/explain-proposal.dto';
 import { ListProposalsQueryDto } from './dto/list-proposals-query.dto';
-import { ApproveProposalDto, RejectProposalDto } from './dto/proposal-decision.dto';
+import { ApproveProposalDto, PlanPreviewQueryDto, RejectProposalDto } from './dto/proposal-decision.dto';
 import { ProposalsService } from './proposals.service';
 
 const PROPOSAL_UUID_PIPE = new ParseUUIDPipe({
@@ -56,6 +56,13 @@ export class ProposalsController {
   @ApiOperation({ summary: 'Diễn giải lại đề xuất bằng LLM (hoặc mô phỏng lỗi khi bật demo)' })
   explain(@Param('id', PROPOSAL_UUID_PIPE) id: string, @Body() dto: ExplainProposalDto) {
     return this.proposalsService.explain(id, dto);
+  }
+
+  @Get(':id/plan-preview')
+  @Permissions('proposals.read')
+  @ApiOperation({ summary: 'Xem trước kế hoạch thực hiện cho một phương án được phép (D-030)' })
+  planPreview(@Param('id', PROPOSAL_UUID_PIPE) id: string, @Query() query: PlanPreviewQueryDto) {
+    return this.proposalsService.getPlanPreview(id, query.actionType);
   }
 
   @Post(':id/approve')

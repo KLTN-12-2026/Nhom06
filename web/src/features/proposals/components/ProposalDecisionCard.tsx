@@ -8,16 +8,22 @@ import { useAuth } from '@/features/auth/hooks';
 import { ApiError } from '@/lib/api';
 import { formatDateTime, formatEstimatedQuantity } from '@/lib/format';
 import { useApproveProposalMutation, useRejectProposalMutation } from '../hooks';
-import { type ProposalDetailResponse } from '../types';
+import { PROPOSAL_ACTION_LABELS } from '../constants';
+import { type ProposalActionType, type ProposalDetailResponse } from '../types';
 
 export interface ProposalDecisionCardProps {
   proposal: ProposalDetailResponse;
   onConflictRefresh: () => void;
+  /** Phương án quản lý đang chọn để duyệt (mặc định là phương án theo quy tắc) */
+  chosenAction: ProposalActionType;
+  onChosenActionChange: (action: ProposalActionType) => void;
 }
 
 export function ProposalDecisionCard({
   proposal,
   onConflictRefresh,
+  chosenAction,
+  onChosenActionChange,
 }: ProposalDecisionCardProps) {
   const { hasPermission } = useAuth();
   const { showToast } = useToast();
@@ -59,6 +65,7 @@ export function ProposalDecisionCard({
       if (confirmMode === 'approve') {
         await approveMutation.mutateAsync({
           note: note.trim().length > 0 ? note.trim() : null,
+          ...(chosenAction !== proposal.actionType ? { actionType: chosenAction } : {}),
         });
         setConfirmMode(null);
         setNote('');
@@ -151,6 +158,36 @@ export function ProposalDecisionCard({
           </div>
         ) : isPending && canApprove ? (
           <>
+            {proposal.allowedActions.length > 1 && (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="proposal-decision-action"
+                  className="block text-sm font-medium text-[var(--text)]"
+                >
+                  Phương án sẽ thực hiện
+                </label>
+                <select
+                  id="proposal-decision-action"
+                  value={chosenAction}
+                  disabled={isSubmitting}
+                  onChange={(e) => onChosenActionChange(e.target.value as ProposalActionType)}
+                  className="h-10 w-full rounded-md border border-border bg-[var(--surface)] px-3 text-sm text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--info)]"
+                >
+                  {proposal.allowedActions.map((action) => (
+                    <option key={action} value={action}>
+                      {PROPOSAL_ACTION_LABELS[action]}
+                      {action === proposal.actionType ? ' (theo quy tắc)' : ''}
+                    </option>
+                  ))}
+                </select>
+                {chosenAction !== proposal.actionType && (
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Kế hoạch bên trái đã đổi theo phương án bạn chọn.
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <label
                 htmlFor="proposal-decision-note"
@@ -238,7 +275,7 @@ export function ProposalDecisionCard({
           }
         }}
         title="Phê duyệt đề xuất này?"
-        description="Quyết định được ghi lại nhưng không tạo phiếu xuất hoặc trừ tồn kho."
+        description={`Phương án: ${PROPOSAL_ACTION_LABELS[chosenAction]}. Quyết định và kế hoạch được ghi lại nhưng không tạo phiếu xuất hoặc trừ tồn kho.`}
         confirmLabel="Phê duyệt"
         cancelLabel="Quay lại"
         variant="default"

@@ -1,3 +1,4 @@
+import { type ProposalPlan } from '@/features/proposals/types';
 import { type ProposalActionType } from '@/features/proposals/types';
 
 export type ExecutionStatus = 'planned' | 'in_progress' | 'completed' | 'failed' | 'cancelled';
@@ -69,6 +70,8 @@ export interface ExecutionItem {
   linkedOutbound: LinkedOutboundRef | null;
   linkedOutbounds: LinkedOutboundRef[];
   updates: ExecutionUpdateItem[];
+  /** Kế hoạch thực hiện chốt lúc phê duyệt (D-030) */
+  plan?: ProposalPlan | null;
 }
 
 export interface ExecutionsKpi {

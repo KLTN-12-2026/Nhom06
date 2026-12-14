@@ -4,6 +4,7 @@ import {
   type ExplainProposalResponse,
   type ProposalActionType,
   type ProposalDetailResponse,
+  type ProposalPlan,
   type ProposalsListResponse,
   type ProposalStatus,
   type ProposalSummaryResponse,
@@ -58,7 +59,7 @@ export function explainProposal(
 
 export function approveProposal(
   id: string,
-  payload: { note?: string | null; responsibleUserId?: string } = {},
+  payload: { note?: string | null; responsibleUserId?: string; actionType?: ProposalActionType } = {},
 ): Promise<ProposalDetailResponse> {
   return apiFetch<ProposalDetailResponse>(`/proposals/${id}/approve`, {
     method: 'POST',
@@ -74,4 +75,11 @@ export function rejectProposal(
     method: 'POST',
     body: JSON.stringify(payload),
   });
+}
+
+/** Xem trước kế hoạch thực hiện cho một phương án được phép (D-030) */
+export function fetchPlanPreview(id: string, actionType: ProposalActionType): Promise<ProposalPlan | null> {
+  return apiFetch<ProposalPlan | null>(
+    `/proposals/${id}/plan-preview?actionType=${encodeURIComponent(actionType)}`,
+  );
 }
