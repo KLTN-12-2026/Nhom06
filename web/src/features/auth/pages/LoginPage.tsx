@@ -81,35 +81,22 @@ export function LoginPage() {
 
       <header className="lg-rise relative z-10 mx-auto flex w-full max-w-[1200px] items-center gap-2.5 px-6 pt-7 sm:px-10">
         <BrandMark />
-        <span className="text-[17px] font-semibold tracking-[-0.02em]">Quản lý kho</span>
+        <span className="text-[15px] font-semibold tracking-[-0.01em]">{COMPANY_INFO.name}</span>
       </header>
 
       <main className="relative z-10 mx-auto grid w-full max-w-[1200px] flex-1 items-center gap-12 px-6 py-12 sm:px-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-20">
         <section>
-          <div
-            className="lg-rise flex items-center gap-4 text-[12px] font-medium uppercase tracking-[0.2em] text-[#8b95a3]"
-            style={{ animationDelay: '80ms' }}
-          >
-            <span className="normal-case tracking-[-0.01em] text-[15px] font-semibold text-[#f1f4f8]">
-              {COMPANY_INFO.name}
-            </span>
-            <span className="hidden h-4 w-px bg-white/20 sm:block" aria-hidden="true" />
-            <span className="hidden sm:block">{CENTRAL_WAREHOUSE_NAME}</span>
-          </div>
-          <h2 className="lg-display mt-8 text-[48px] leading-[0.98] sm:text-[76px]">
-            <span className="lg-rise block" style={{ animationDelay: '180ms' }}>
-              Đúng lô.
-            </span>
-            <span className="lg-rise block text-[#9aa4b1]" style={{ animationDelay: '300ms' }}>
-              Đúng hạn.
+          <h2 className="lg-display text-[44px] leading-[1.02] sm:text-[68px]">
+            <span className="lg-rise block" style={{ animationDelay: '120ms' }}>
+              Quản lý kho
+            </span>{' '}
+            <span
+              className="lg-rise mt-3 block text-[26px] leading-tight tracking-[-0.03em] text-[#9aa4b1] sm:text-[40px]"
+              style={{ animationDelay: '240ms', textWrap: 'balance' }}
+            >
+              {CENTRAL_WAREHOUSE_NAME}
             </span>
           </h2>
-          <p
-            className="lg-rise mt-8 max-w-[30ch] text-[17px] leading-relaxed text-[#9aa4b1] sm:max-w-[42ch] sm:text-[18px]"
-            style={{ animationDelay: '420ms' }}
-          >
-            Tồn kho theo lô, xuất theo FEFO và xử lý hàng cận hạn trước khi thành hàng hỏng.
-          </p>
         </section>
 
         <div className="lg-rise w-full lg:max-w-[420px] lg:justify-self-end" style={{ animationDelay: '360ms' }}>
