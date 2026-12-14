@@ -1,14 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  CalendarClock,
-  ClipboardCheck,
-  Eye,
-  EyeOff,
-  Layers,
-  LockKeyhole,
-  UserRound,
-  Warehouse,
-} from 'lucide-react';
+import { Eye, EyeOff, Loader2, LockKeyhole, UserRound, Warehouse } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -19,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { ApiError } from '@/lib/api';
 import { clearSessionExpiredFlag, isSessionExpiredFlagged } from '@/lib/auth';
 import { CENTRAL_WAREHOUSE_NAME, COMPANY_INFO, SHOW_DEMO_ACCOUNTS } from '@/lib/company';
+import { LoginBackdrop } from '../components/LoginBackdrop';
 import { useAuth } from '../hooks';
 
 const loginSchema = z.object({
@@ -27,12 +19,6 @@ const loginSchema = z.object({
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
-
-const FEATURES = [
-  { icon: Layers, text: 'Tồn kho theo lô và hạn sử dụng' },
-  { icon: CalendarClock, text: 'Xuất kho theo FEFO, cảnh báo hàng cận hạn' },
-  { icon: ClipboardCheck, text: 'Đề xuất xử lý hàng cận hạn, quản lý kho phê duyệt' },
-] as const;
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -95,50 +81,45 @@ export function LoginPage() {
 
   return (
     <div className="grid min-h-screen bg-[var(--bg)] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      {/* Cột nhận diện (màn rộng): tên đơn vị, tên hệ thống, kho, các chức năng chính */}
+      {/* Cột nhận diện (màn rộng): nền chuyển động, tên đơn vị, tên hệ thống, kho */}
       <aside className="relative hidden overflow-hidden bg-[var(--brand)] text-[var(--brand-fg)] lg:flex lg:flex-col">
-        {/* Lưới mảnh làm nền, không dùng gradient theo DESIGN.md */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.045]"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
-          }}
-        />
-        <div className="relative flex items-center gap-3 px-12 pt-10">
+        <LoginBackdrop />
+
+        <div className="lg-rise pointer-events-none relative flex items-center gap-3 px-12 pt-10">
           <BrandMark />
-          <span className="text-sm font-medium text-white/80">{COMPANY_INFO.name}</span>
+          <span className="text-sm font-medium text-white/85">{COMPANY_INFO.name}</span>
         </div>
 
-        <div className="relative flex flex-1 flex-col justify-center px-12">
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-white/60">
+        <div className="pointer-events-none relative flex flex-1 flex-col justify-end px-12 pb-12">
+          <p
+            className="lg-rise text-xs font-medium uppercase tracking-[0.16em] text-white/60"
+            style={{ animationDelay: '120ms' }}
+          >
             {CENTRAL_WAREHOUSE_NAME}
           </p>
-          <h2 className="mt-3 text-[34px] font-semibold leading-tight">Hệ thống quản lý kho</h2>
-          <div className="mt-5 h-[3px] w-14 rounded-full bg-[var(--primary)]" />
-          <ul className="mt-8 space-y-4">
-            {FEATURES.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-[15px] text-white/85">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-white/10">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
-                {text}
-              </li>
-            ))}
-          </ul>
+          <h2
+            className="lg-rise mt-3 text-[44px] font-semibold leading-[1.08] tracking-tight"
+            style={{ animationDelay: '220ms' }}
+          >
+            Hệ thống{' '}
+            <br />
+            quản lý kho
+          </h2>
+          <div className="lg-underline mt-6 h-[3px] w-16 rounded-full bg-[#5fc4ae]" />
+          <p
+            className="lg-rise mt-10 text-xs text-white/50"
+            style={{ animationDelay: '420ms' }}
+          >
+            © {CURRENT_YEAR} {COMPANY_INFO.name}
+          </p>
         </div>
-
-        <p className="relative px-12 pb-8 text-xs text-white/50">
-          © {CURRENT_YEAR} {COMPANY_INFO.name}
-        </p>
       </aside>
 
       <div className="flex min-h-screen flex-col">
         {/* Thanh nhận diện (màn hẹp) thay cho cột trái */}
-        <header className="bg-[var(--brand)] text-[var(--brand-fg)] lg:hidden">
-          <div className="flex items-center gap-3 px-5 py-4">
+        <header className="relative overflow-hidden bg-[var(--brand)] text-[var(--brand-fg)] lg:hidden">
+          <LoginBackdrop />
+          <div className="relative flex items-center gap-3 px-5 py-5">
             <BrandMark />
             <div className="min-w-0 leading-tight">
               <div className="text-sm font-semibold">Hệ thống quản lý kho</div>
@@ -150,10 +131,12 @@ export function LoginPage() {
         </header>
 
         <main className="flex flex-1 items-start justify-center px-5 py-10 sm:items-center sm:px-8">
-          <div className="w-full max-w-[400px]">
+          <div className="lg-rise w-full max-w-[420px] sm:rounded-xl sm:border sm:border-[var(--border)] sm:bg-[var(--surface)] sm:p-9 sm:shadow-[0_12px_40px_-12px_rgba(14,32,51,0.18)]"
+            style={{ animationDelay: '150ms' }}
+          >
             <h1 className="text-2xl font-semibold text-[var(--text)]">Đăng nhập</h1>
             <p className="mt-1.5 text-sm text-[var(--text-muted)]">
-              Dùng tài khoản do quản trị viên cấp để vào hệ thống.
+              Dùng tài khoản do quản trị viên cấp.
             </p>
 
             {sessionExpired && (
@@ -166,7 +149,7 @@ export function LoginPage() {
             )}
 
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-7 space-y-5">
-              <div className="space-y-1.5">
+              <div className="lg-rise space-y-1.5" style={{ animationDelay: '300ms' }}>
                 <Label htmlFor="username">Tên đăng nhập</Label>
                 <div className="relative">
                   <UserRound
@@ -190,7 +173,7 @@ export function LoginPage() {
                 )}
               </div>
 
-              <div className="space-y-1.5">
+              <div className="lg-rise space-y-1.5" style={{ animationDelay: '380ms' }}>
                 <Label htmlFor="password">Mật khẩu</Label>
                 <div className="relative">
                   <LockKeyhole
@@ -229,8 +212,9 @@ export function LoginPage() {
 
               {apiError && (
                 <div
+                  key={apiError}
                   role="alert"
-                  className="rounded-md border border-[var(--risk-critical-fg)] bg-[var(--risk-critical-bg)] px-3.5 py-2.5 text-sm text-[var(--risk-critical-fg)]"
+                  className="lg-shake rounded-md border border-[var(--risk-critical-fg)] bg-[var(--risk-critical-bg)] px-3.5 py-2.5 text-sm text-[var(--risk-critical-fg)]"
                 >
                   {apiError}
                 </div>
@@ -239,13 +223,24 @@ export function LoginPage() {
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="h-11 w-full bg-[var(--brand)] text-[15px] text-[var(--brand-fg)] hover:bg-[var(--brand-active)]"
+                className="lg-btn lg-rise h-11 w-full bg-[var(--brand)] text-[15px] text-[var(--brand-fg)] hover:bg-[var(--brand-active)]"
+                style={{ animationDelay: '460ms' }}
               >
-                {isSubmitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                    Đang đăng nhập...
+                  </>
+                ) : (
+                  'Đăng nhập'
+                )}
               </Button>
             </form>
 
-            <p className="mt-6 text-center text-[13px] text-[var(--text-muted)]">
+            <p
+              className="lg-rise mt-6 text-center text-[13px] text-[var(--text-muted)]"
+              style={{ animationDelay: '540ms' }}
+            >
               Quên mật khẩu? Liên hệ quản trị viên để được cấp lại.
             </p>
 
