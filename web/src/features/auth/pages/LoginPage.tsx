@@ -6,7 +6,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { ApiError } from '@/lib/api';
 import { clearSessionExpiredFlag, isSessionExpiredFlagged } from '@/lib/auth';
-import { CENTRAL_WAREHOUSE_NAME, COMPANY_INFO, SHOW_DEMO_ACCOUNTS } from '@/lib/company';
+import { COMPANY_INFO, SHOW_DEMO_ACCOUNTS } from '@/lib/company';
 import { FlowField } from '../components/FlowField';
 import '../components/login-motion.css';
 import { useAuth } from '../hooks';
@@ -84,25 +84,8 @@ export function LoginPage() {
         <span className="text-[15px] font-semibold tracking-[-0.01em]">{COMPANY_INFO.name}</span>
       </header>
 
-      <main className="relative z-10 mx-auto grid w-full max-w-[1200px] flex-1 items-center gap-12 px-6 py-12 sm:px-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-20">
-        <section>
-          <h2>
-            <span
-              className="lg-rise lg-display block text-[40px] leading-[1.15] sm:text-[60px]"
-              style={{ animationDelay: '120ms' }}
-            >
-              Quản lý kho
-            </span>{' '}
-            <span
-              className="lg-rise mt-4 block text-[20px] font-light leading-snug text-[#9aa4b1] sm:text-[26px]"
-              style={{ animationDelay: '240ms' }}
-            >
-              {CENTRAL_WAREHOUSE_NAME}
-            </span>
-          </h2>
-        </section>
-
-        <div className="lg-rise w-full lg:max-w-[420px] lg:justify-self-end" style={{ animationDelay: '360ms' }}>
+      <main className="relative z-10 flex flex-1 items-center justify-center px-5 py-12">
+        <div className="lg-rise w-full max-w-[420px]" style={{ animationDelay: '120ms' }}>
           <div className="lg-panel p-7 sm:p-9">
             <h1 className="lg-display text-[30px] leading-tight">Đăng nhập</h1>
             <p className="mt-2 text-sm text-[#8b95a3]">Dùng tài khoản do quản trị viên cấp.</p>
