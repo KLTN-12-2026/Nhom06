@@ -32,7 +32,7 @@ export function DemandHistoryChartCard({
     <Card className="h-full">
       <CardHeader className="flex flex-col gap-1 space-y-0 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
         <CardTitle className="text-lg font-semibold text-[var(--text)]">
-          Nhu cầu thực tế 90 ngày gần nhất
+          Nhu cầu 90 ngày gần nhất
         </CardTitle>
         <span className="text-sm text-[var(--text-muted)]">Tổng theo ngày, mọi sản phẩm</span>
       </CardHeader>

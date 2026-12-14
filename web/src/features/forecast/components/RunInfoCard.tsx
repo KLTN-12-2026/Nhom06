@@ -16,8 +16,13 @@ export function RunInfoCard({ run }: RunInfoCardProps) {
   const trainingPeriodLabel = modelInfo
     ? `${formatIsoDateVi(modelInfo.trainStart)} - ${formatIsoDateVi(modelInfo.trainEnd)}`
     : 'Chưa có thông tin';
+  // Mô hình huấn luyện trên dữ liệu mô phỏng: nhãn có thể là "mô phỏng" hoặc "SIMULATED" tùy phiên bản
+  // file mô hình. Lượt FULL trộn lịch sử mô phỏng với xuất thật (MIXED) vẫn phải ghi rõ là mô phỏng.
+  const modelDataSource = modelInfo?.dataSource?.toLowerCase() ?? '';
   const isSimulatedData =
-    run.dataSource === 'SIMULATED' || modelInfo?.dataSource.toLowerCase().includes('mô phỏng');
+    run.dataSource !== 'ACTUAL' ||
+    modelDataSource.includes('mô phỏng') ||
+    modelDataSource === 'simulated';
 
   const forecastPeriodLabel = run.forecastStart
     ? `${run.horizonDays} ngày từ ${formatIsoDateVi(run.forecastStart)}`
