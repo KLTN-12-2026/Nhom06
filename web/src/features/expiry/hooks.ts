@@ -6,13 +6,16 @@ import {
   fetchActiveThresholds,
   fetchExpiryAlerts,
   fetchExpiryAlertsSummary,
+  fetchPromotionPolicies,
   fetchThresholdHistory,
+  replacePromotionPolicies,
   updateGlobalThreshold,
   updateOverrideThreshold,
 } from './api';
 import {
   type CreateOverrideThresholdPayload,
   type ExpiryAlertsFilterParams,
+  type PromotionPolicyInput,
   type ThresholdScope,
   type UpdateGlobalThresholdPayload,
   type UpdateOverrideThresholdPayload,
@@ -124,5 +127,24 @@ export function useActiveProductGroupsForExpiryQuery(enabled = true) {
     queryKey: ['product-groups', 'active'],
     queryFn: () => fetchProductGroups('active'),
     enabled,
+  });
+}
+
+export function usePromotionPoliciesQuery() {
+  return useQuery({
+    queryKey: ['promotion-policies'],
+    queryFn: fetchPromotionPolicies,
+  });
+}
+
+export function useReplacePromotionPoliciesMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (items: PromotionPolicyInput[]) => replacePromotionPolicies(items),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['promotion-policies'] });
+      // Kế hoạch xử lý trên trang đề xuất dùng chính sách này
+      void queryClient.invalidateQueries({ queryKey: ['proposals'] });
+    },
   });
 }

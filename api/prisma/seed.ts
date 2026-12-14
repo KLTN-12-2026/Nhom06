@@ -285,6 +285,17 @@ export async function runSeed(prisma: PrismaClient): Promise<void> {
 
   // 11. Lịch sử nhu cầu mô phỏng (D-017: 20 sản phẩm × 722 ngày SIMULATED, idempotent)
   await seedDemandHistory(prisma);
+
+  // 12. Chính sách khuyến mãi mặc định (D-030), chỉ nạp khi bảng trống để không ghi đè chỉnh sửa của quản lý
+  if ((await prisma.promotionPolicy.count()) === 0) {
+    await prisma.promotionPolicy.createMany({
+      data: [
+        { minDays: 1, maxDays: 7, maxDiscountPct: 20 },
+        { minDays: 8, maxDays: 14, maxDiscountPct: 10 },
+        { minDays: 15, maxDays: 30, maxDiscountPct: 5 },
+      ],
+    });
+  }
 }
 
 async function main(): Promise<void> {

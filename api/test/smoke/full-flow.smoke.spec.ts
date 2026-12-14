@@ -442,6 +442,9 @@ describe('Smoke test toàn hệ thống qua HTTP (T-017 AC5 + Plan review)', () 
     };
     expect(proposalDetail.allowedActions).toContain('DISPOSE');
     expect(proposalDetail.llmInput.ma_lo).toBe(expiredLotCode);
+    // D-030: lô hết hạn có kế hoạch một bước hủy
+    const proposalPlan = (proposalDetailRes.body as { plan: { steps: Array<{ action: string }> } | null }).plan;
+    expect(proposalPlan?.steps[0]?.action).toBe('DISPOSE');
 
     // Bất biến 8: ADMIN không có quyền phê duyệt đề xuất
     await request(server)

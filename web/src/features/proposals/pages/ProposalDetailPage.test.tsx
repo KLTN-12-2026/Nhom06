@@ -78,6 +78,7 @@ function makeDetail(overrides: Partial<ProposalDetailResponse> = {}): ProposalDe
     llmDemoToggleEnabled: true,
     decision: null,
     execution: null,
+    plan: null,
     ...overrides,
   };
 }
@@ -274,6 +275,78 @@ describe('ProposalDetailPage — Diễn giải LLM & Khối Quyết định (T-0
       screen.getByText(/Đề xuất đang chờ quản lý kho xem xét và phê duyệt/i),
     ).toBeInTheDocument();
     expect(screen.queryByText('Số liệu dùng để diễn giải')).not.toBeInTheDocument();
+  });
+
+  it('D-030: hiện thẻ kế hoạch thực hiện gợi ý với từng bước (đại lý, số lượng, hạn, mức giảm) và số liệu dùng để lập', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () =>
+        makeDetail({
+          plan: {
+            source: 'rule',
+            actionType: 'CONTACT_AGENCY',
+            summary: 'Liên hệ đại lý đẩy hàng cho 163,54 thùng tồn dư, trước 15/12/2026.',
+            steps: [
+              {
+                order: 1,
+                action: 'CONTACT_AGENCY',
+                actionLabel: 'Liên hệ đại lý đẩy hàng',
+                agencyCode: 'DL001',
+                agencyName: 'Đại lý Hòa Khánh',
+                qty: '8.000',
+                deadline: '2026-12-15',
+                discountPct: null,
+                note: 'Đại lý đã nhận 360 thùng sản phẩm này trong 90 ngày qua.',
+              },
+              {
+                order: 2,
+                action: 'CONSIDER_PROMOTION',
+                actionLabel: 'Cân nhắc khuyến mãi',
+                agencyCode: null,
+                agencyName: null,
+                qty: '155.540',
+                deadline: '2026-12-15',
+                discountPct: 10,
+                note: 'Giảm tối đa 10% theo chính sách cho lô còn 8–14 ngày.',
+              },
+            ],
+            facts: {
+              evaluationDate: '2026-12-14',
+              expiryDate: '2026-12-22',
+              daysRemaining: 8,
+              minDeliveryDays: 7,
+              shipByDate: '2026-12-15',
+              daysToShip: 2,
+              surplusQty: '163.540',
+              unit: 'thùng',
+              lookbackDays: 90,
+              agencyCandidates: [
+                {
+                  agencyCode: 'DL001',
+                  agencyName: 'Đại lý Hòa Khánh',
+                  qtyInLookback: '360.000',
+                  avgDailyQty: '4.000',
+                  absorbableQty: '8.000',
+                },
+              ],
+              supplier: { code: 'NCC01', name: 'Công ty Sữa Miền Trung' },
+              promotion: { minDays: 8, maxDays: 14, maxDiscountPct: 10 },
+            },
+          },
+        }),
+    } as Response);
+
+    renderDetailPage();
+
+    const card = await screen.findByTestId('proposal-plan-card');
+    expect(card).toHaveTextContent('Kế hoạch thực hiện gợi ý');
+    expect(card).toHaveTextContent('Liên hệ đại lý đẩy hàng: Đại lý Hòa Khánh');
+    expect(card).toHaveTextContent('8 thùng · trước 15/12/2026');
+    expect(card).toHaveTextContent('giảm tối đa 10%');
+    expect(card).toHaveTextContent('Do hệ thống lập từ số liệu theo quy tắc.');
+    expect(card).toHaveTextContent('Hạn xuất chót cho đại lý');
+    expect(card).toHaveTextContent('NCC01 · Công ty Sữa Miền Trung');
   });
 
   it('T-023 AC4: chỉ Quản lý kho (proposals.approve) và Admin (users.manage) thấy khối số liệu dùng để diễn giải', async () => {

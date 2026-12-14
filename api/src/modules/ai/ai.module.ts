@@ -14,6 +14,7 @@ import { MockProvider } from './proposals/llm/mock.provider';
 import { NoneProvider } from './proposals/llm/none.provider';
 import { OpenAiCompatibleProvider } from './proposals/llm/openai-compatible.provider';
 import { ProposalsController } from './proposals/proposals.controller';
+import { ProposalPlanService } from './proposals/proposal-plan.service';
 import { ProposalsLlmService } from './proposals/proposals-llm.service';
 import { ProposalsService } from './proposals/proposals.service';
 import { AnalysisController } from './risk/analysis.controller';
@@ -81,6 +82,7 @@ export function createLlmProvider(configService: ConfigService): LlmProvider {
       useFactory: createLlmProvider,
     },
     ProposalsLlmService,
+    ProposalPlanService,
     ProposalsService,
     AnalysisPipelineService,
     AnalysisSchedulerService,

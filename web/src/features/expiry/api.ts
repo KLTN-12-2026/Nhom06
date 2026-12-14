@@ -7,6 +7,8 @@ import {
   type ExpiryAlertsSummaryResponse,
   type GlobalThreshold,
   type OverrideThreshold,
+  type PromotionPolicy,
+  type PromotionPolicyInput,
   type ThresholdHistoryItem,
   type ThresholdHistoryResponse,
   type ThresholdScope,
@@ -94,4 +96,15 @@ export function fetchExpiryAlerts(
 export function fetchExpiryAlertsSummary(date?: string): Promise<ExpiryAlertsSummaryResponse> {
   const qs = toQueryString({ date });
   return apiFetch<ExpiryAlertsSummaryResponse>(`/expiry-alerts/summary${qs}`);
+}
+
+export function fetchPromotionPolicies(): Promise<PromotionPolicy[]> {
+  return apiFetch<PromotionPolicy[]>('/promotion-policies');
+}
+
+export function replacePromotionPolicies(items: PromotionPolicyInput[]): Promise<PromotionPolicy[]> {
+  return apiFetch<PromotionPolicy[]>('/promotion-policies', {
+    method: 'PUT',
+    body: JSON.stringify({ items }),
+  });
 }

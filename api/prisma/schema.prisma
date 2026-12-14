@@ -682,3 +682,16 @@ model TreatmentExecutionUpdate {
 
   @@map("treatment_execution_updates")
 }
+
+/// Chính sách khuyến mãi theo số ngày còn lại của lô (D-030): mức giảm tối đa được phép đề xuất.
+/// Quản lý kho cấu hình; kế hoạch xử lý (quy tắc hoặc AI) không được vượt mức này.
+model PromotionPolicy {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  minDays        Int      @map("min_days")
+  maxDays        Int      @map("max_days")
+  maxDiscountPct Decimal  @map("max_discount_pct") @db.Decimal(5, 2)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("promotion_policies")
+}
