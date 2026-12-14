@@ -344,7 +344,6 @@ describe('ProposalDetailPage — Diễn giải LLM & Khối Quyết định (T-0
     expect(card).toHaveTextContent('Liên hệ đại lý đẩy hàng: Đại lý Hòa Khánh');
     expect(card).toHaveTextContent('8 thùng · trước 15/12/2026');
     expect(card).toHaveTextContent('giảm tối đa 10%');
-    expect(card).toHaveTextContent('Do hệ thống lập từ số liệu theo quy tắc.');
     expect(card).toHaveTextContent('Hạn xuất chót cho đại lý');
     expect(card).toHaveTextContent('NCC01 · Công ty Sữa Miền Trung');
   });

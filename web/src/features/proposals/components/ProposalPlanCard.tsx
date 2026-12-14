@@ -10,11 +10,6 @@ interface ProposalPlanCardProps {
   isLoading?: boolean;
 }
 
-const SOURCE_TEXT: Record<ProposalPlan['source'], string> = {
-  llm: 'Do AI soạn từ số liệu hệ thống, đã qua kiểm tra.',
-  rule: 'Do hệ thống lập từ số liệu theo quy tắc.',
-};
-
 function formatPct(value: number): string {
   return `${value.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`;
 }
@@ -82,11 +77,6 @@ export function ProposalPlanCard({ plan, isPreview = false, isLoading = false }:
             </li>
           ))}
         </ol>
-
-        <p className="border-t border-border pt-3 text-xs text-[var(--text-muted)]">
-          {SOURCE_TEXT[plan.source]} Kế hoạch chỉ là gợi ý: phê duyệt không tự tạo phiếu xuất hay đổi
-          tồn kho.
-        </p>
 
         <details className="group border-t border-border pt-4">
           <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm text-[var(--text-muted)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--info)] [&::-webkit-details-marker]:hidden">
