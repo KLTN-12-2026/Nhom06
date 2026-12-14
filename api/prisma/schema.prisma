@@ -33,6 +33,7 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  refreshTokens             RefreshToken[]
   userRoles                 UserRole[]                 @relation("UserRoleUser")
   assignedUserRoles         UserRole[]                 @relation("UserRoleAssignedBy")
   grantedRolePermissions    RolePermission[]
@@ -53,6 +54,25 @@ model User {
   executionUpdates          TreatmentExecutionUpdate[]
 
   @@map("users")
+}
+
+/// Refresh token dạng chuỗi ngẫu nhiên, chỉ lưu SHA-256 (không lưu token gốc). Mỗi lần làm mới
+/// thì thu hồi token cũ và cấp token mới (xoay vòng). token_version phải khớp users.token_version,
+/// nên đăng xuất / đổi mật khẩu / đặt lại mật khẩu / khóa tài khoản làm mọi refresh token cũ mất hiệu lực.
+/// Không phải chứng từ nghiệp vụ nên xóa theo người dùng (CASCADE), khác bất biến 6.
+model RefreshToken {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash") @db.VarChar(64)
+  tokenVersion Int       @map("token_version")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
 }
 
 model Role {

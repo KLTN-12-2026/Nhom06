@@ -6,7 +6,8 @@ import { AppModule } from '../src/app.module';
 import { PERMISSIONS_KEY } from '../src/common/decorators/permissions.decorator';
 import { IS_PUBLIC_KEY } from '../src/common/decorators/public.decorator';
 
-const ALLOWED_PUBLIC_ROUTES = new Set(['GET /health', 'POST /auth/login']);
+// /auth/refresh công khai vì access token đã hết hạn; xác thực bằng refresh token trong cookie httpOnly
+const ALLOWED_PUBLIC_ROUTES = new Set(['GET /health', 'POST /auth/login', 'POST /auth/refresh']);
 
 const ALLOWED_AUTHENTICATED_ONLY_ROUTES = new Set([
   'GET /auth/me',
