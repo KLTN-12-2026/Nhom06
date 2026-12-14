@@ -40,6 +40,7 @@ const EXPECTED_TABLES = [
   'treatment_proposals',
   'llm_explanations',
   'proposal_decisions',
+  'refresh_tokens',
   'treatment_executions',
   'treatment_execution_updates',
 ].sort();
@@ -246,7 +247,7 @@ describe('Ràng buộc và lược đồ PostgreSQL (T-004)', () => {
   });
 
   // AC2
-  it('có đủ 32 bảng nghiệp vụ và app_meta, có stock_movements và không có forecast_models', async () => {
+  it('có đủ 33 bảng (32 nghiệp vụ + refresh_tokens) và app_meta, có stock_movements và không có forecast_models', async () => {
     const rows = await prisma.$queryRaw<Array<{ table_name: string }>>`
       SELECT table_name
       FROM information_schema.tables
