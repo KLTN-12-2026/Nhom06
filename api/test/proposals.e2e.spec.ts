@@ -215,6 +215,10 @@ describe('Proposals & LLM Guardrail E2E trên PostgreSQL thật (T-014 AC3–AC7
     const proposalIds = proposals.map((p) => p.id);
 
     if (proposalIds.length > 0) {
+      await prisma.treatmentExecutionUpdate.deleteMany({
+        where: { execution: { proposalId: { in: proposalIds } } },
+      });
+      await prisma.treatmentExecution.deleteMany({ where: { proposalId: { in: proposalIds } } });
       await prisma.proposalDecision.deleteMany({ where: { proposalId: { in: proposalIds } } });
       await prisma.llmExplanation.deleteMany({ where: { proposalId: { in: proposalIds } } });
       await prisma.treatmentProposal.deleteMany({ where: { id: { in: proposalIds } } });
@@ -609,5 +613,63 @@ describe('Proposals & LLM Guardrail E2E trên PostgreSQL thật (T-014 AC3–AC7
     expect(balAfter.onHandQty.equals(balBefore.onHandQty)).toBe(true);
     expect(movAfter).toBe(movBefore);
     expect(decAfter).toBe(decBefore);
+  });
+
+  it('D-030: xem trước kế hoạch phương án khác; duyệt phương án khác → đổi phương án, chốt kế hoạch vào thực hiện, không đổi tồn', async () => {
+    const lot = await createTestLot({ suffix: 'ALT', daysFromToday: 8, onHandQty: '250' });
+    await pipelineService.run({ trigger: 'MANUAL', requestedBy: managerUserId });
+    const proposal = await prisma.treatmentProposal.findFirstOrThrow({ where: { lotId: lot.id } });
+    expect(proposal.actionType).toBe('CONTACT_AGENCY');
+
+    // Xem trước: phương án không được phép → 400; được phép → kế hoạch quy tắc của phương án đó
+    await request(app.getHttpServer())
+      .get(`/api/proposals/${proposal.id}/plan-preview?actionType=DISPOSE`)
+      .set('Authorization', `Bearer ${managerToken}`)
+      .expect(400);
+    const preview = await request(app.getHttpServer())
+      .get(`/api/proposals/${proposal.id}/plan-preview?actionType=RETURN_TO_SUPPLIER`)
+      .set('Authorization', `Bearer ${staffToken}`)
+      .expect(200);
+    expect(preview.body.actionType).toBe('RETURN_TO_SUPPLIER');
+    expect(preview.body.steps[0].action).toBe('RETURN_TO_SUPPLIER');
+
+    // Duyệt với phương án không được phép → 400, đề xuất vẫn chờ duyệt
+    await request(app.getHttpServer())
+      .post(`/api/proposals/${proposal.id}/approve`)
+      .set('Authorization', `Bearer ${managerToken}`)
+      .send({ actionType: 'DISPOSE' })
+      .expect(400);
+    expect((await prisma.treatmentProposal.findUniqueOrThrow({ where: { id: proposal.id } })).status).toBe('pending');
+
+    const balBefore = await prisma.inventoryLotBalance.findUniqueOrThrow({ where: { lotId: lot.id } });
+    const res = await request(app.getHttpServer())
+      .post(`/api/proposals/${proposal.id}/approve`)
+      .set('Authorization', `Bearer ${managerToken}`)
+      .send({ actionType: 'RETURN_TO_SUPPLIER', note: 'Trả NCC thay vì đẩy đại lý' })
+      .expect(201);
+    expect(res.body.status).toBe('approved');
+    expect(res.body.actionType).toBe('RETURN_TO_SUPPLIER');
+    expect(res.body.plan.steps[0].action).toBe('RETURN_TO_SUPPLIER');
+
+    const saved = await prisma.treatmentProposal.findUniqueOrThrow({
+      where: { id: proposal.id },
+      include: { execution: true },
+    });
+    expect(saved.actionType).toBe('RETURN_TO_SUPPLIER');
+    expect((saved.snapshot as { originalActionType?: string }).originalActionType).toBe('CONTACT_AGENCY');
+    const frozen = saved.execution?.plan as { actionType?: string; steps?: Array<{ action: string }> } | null;
+    expect(frozen?.actionType).toBe('RETURN_TO_SUPPLIER');
+    expect(frozen?.steps?.[0].action).toBe('RETURN_TO_SUPPLIER');
+
+    // Trang thực hiện trả đúng kế hoạch đã chốt
+    const execRes = await request(app.getHttpServer())
+      .get(`/api/executions/${saved.execution!.id}`)
+      .set('Authorization', `Bearer ${managerToken}`)
+      .expect(200);
+    expect(execRes.body.plan.actionType).toBe('RETURN_TO_SUPPLIER');
+
+    // Phê duyệt không đổi tồn (bất biến 1)
+    const balAfter = await prisma.inventoryLotBalance.findUniqueOrThrow({ where: { lotId: lot.id } });
+    expect(balAfter.onHandQty.equals(balBefore.onHandQty)).toBe(true);
   });
 });
