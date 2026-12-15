@@ -38,7 +38,14 @@ export class AnthropicProvider implements LlmProvider {
     const baseURL = (config.baseUrl ?? '').trim().replace(/\/+$/, '') || undefined;
     this.client =
       config.client ??
-      (this.apiKey ? new Anthropic({ apiKey: this.apiKey, baseURL, maxRetries: 0 }) : null);
+      (this.apiKey
+        ? new Anthropic({
+            // Cổng trung gian (LLM_BASE_URL khác rỗng) đọc khóa dạng auth token (Bearer)
+            ...(baseURL ? { authToken: this.apiKey } : { apiKey: this.apiKey }),
+            baseURL,
+            maxRetries: 0,
+          })
+        : null);
   }
 
   async explain(input: LlmExplanationInput, options: LlmExplainOptions): Promise<LlmExplainResult> {
