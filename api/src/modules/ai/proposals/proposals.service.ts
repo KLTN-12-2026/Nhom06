@@ -219,7 +219,13 @@ export class ProposalsService {
   private async withPlan(
     detail: ProposalDetailResponse,
     latestLlmRow?: { plan: Prisma.JsonValue | null; createdAt: Date; inputSnapshot: Prisma.JsonValue } | null,
+    executionPlan?: Prisma.JsonValue | null,
   ): Promise<ProposalDetailResponse> {
+    // Đã phê duyệt: hiển thị đúng kế hoạch đã chốt lúc duyệt, không tính lại theo ngày
+    const frozen = parseJsonObject<ProposalPlan>(executionPlan);
+    if (Array.isArray(frozen.steps) && frozen.facts) {
+      return { ...detail, plan: frozen as ProposalPlan };
+    }
     try {
       const rulePlan = await this.proposalPlanService.buildRulePlan({
         lotId: detail.lot.id,
@@ -464,6 +470,7 @@ export class ProposalsService {
             plannedQty: true,
             actualQty: true,
             linkedOutboundId: true,
+            plan: true,
           },
         },
       },
@@ -638,13 +645,41 @@ export class ProposalsService {
       llmInput,
       ruleSummaryText,
       latestLlmRow: latestRow,
+      executionPlan: row.execution?.plan ?? null,
     };
   }
 
   async getDetail(id: string): Promise<ProposalDetailResponse> {
     const row = await this.loadProposalRecord(id);
     const ctx = this.extractDetailContext(row);
-    return this.withPlan(ctx.detail, ctx.latestLlmRow);
+    return this.withPlan(ctx.detail, ctx.latestLlmRow, ctx.executionPlan);
+  }
+
+  /**
+   * Kế hoạch cho một phương án khác trong danh sách được phép (xem trước trước khi duyệt, D-030).
+   * Cùng phương án hiện tại thì trả đúng kế hoạch đang hiển thị (có thể do AI lập).
+   */
+  async getPlanPreview(id: string, actionType: ProposalActionType): Promise<ProposalPlan | null> {
+    const detail = await this.getDetail(id);
+    if (actionType === detail.actionType) {
+      return detail.plan;
+    }
+    if (!detail.allowedActions.includes(actionType)) {
+      throw new BadRequestException({
+        message: 'Phương án không nằm trong danh sách phương án được phép',
+        errors: [{ field: 'actionType', message: 'Phương án không nằm trong danh sách phương án được phép' }],
+      });
+    }
+    return this.proposalPlanService.buildRulePlan({
+      lotId: detail.lot.id,
+      productId: detail.product.id,
+      unit: detail.product.unit,
+      expiryDate: detail.lot.expiryDate,
+      proposedQty: detail.proposedQty,
+      currentOnHandQty: detail.lot.currentOnHandQty,
+      actionType,
+      allowedActions: detail.allowedActions,
+    });
   }
 
   async approve(
@@ -652,12 +687,27 @@ export class ProposalsService {
     dto: ApproveProposalDto,
     actorUserId: string,
   ): Promise<ProposalDetailResponse> {
-    return this.decide(id, {
+    // Quản lý có thể chọn phương án khác trong danh sách được phép; chốt kế hoạch của phương án đó
+    const current = await this.getDetail(id);
+    const targetAction = dto.actionType ?? current.actionType;
+    const plan = await this.getPlanPreview(id, targetAction);
+    const result = await this.decide(id, {
       decision: 'approved',
       reason: dto.note ?? null,
       responsibleUserId: dto.responsibleUserId,
       actorUserId,
+      actionType: targetAction,
+      plan,
     });
+    // Đổi phương án: viết lại diễn giải cho phương án mới ở nền (không chặn phản hồi, lỗi không ảnh hưởng)
+    if (targetAction !== current.actionType) {
+      void this.explain(id, {}).catch((error: unknown) => {
+        this.logger.warn(
+          `Không viết lại được diễn giải sau khi đổi phương án cho ${id}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
+    }
+    return result;
   }
 
   async reject(
@@ -693,6 +743,8 @@ export class ProposalsService {
       reason: string | null;
       responsibleUserId?: string;
       actorUserId: string;
+      actionType?: ProposalActionType;
+      plan?: ProposalPlan | null;
     },
   ): Promise<ProposalDetailResponse> {
     const decidedAt = new Date();
@@ -792,12 +844,28 @@ export class ProposalsService {
             throw error;
           }
 
+          const changedAction =
+            params.decision === 'approved' &&
+            params.actionType !== undefined &&
+            params.actionType !== locked.action_type
+              ? params.actionType
+              : null;
           const proposalUpdate = await tx.treatmentProposal.updateMany({
             where: { id: locked.id, status: 'pending' },
-            data: { status: params.decision },
+            data: changedAction
+              ? { status: params.decision, actionType: changedAction }
+              : { status: params.decision },
           });
           if (proposalUpdate.count !== 1) {
             throw new ConflictException('Đề xuất đã có quyết định');
+          }
+          if (changedAction) {
+            // Giữ phương án gốc của bộ quy tắc trong snapshot để truy vết
+            await tx.$executeRaw`
+              UPDATE treatment_proposals
+              SET snapshot = snapshot || jsonb_build_object('originalActionType', ${locked.action_type}::text)
+              WHERE id = ${locked.id}::uuid
+            `;
           }
 
           let executionId: string | null = null;
@@ -811,6 +879,9 @@ export class ProposalsService {
                 responsibleUserId,
                 linkedOutboundId: null,
                 note: params.reason,
+                plan: params.plan
+                  ? (params.plan as unknown as Prisma.InputJsonValue)
+                  : Prisma.DbNull,
               },
               select: { id: true },
             });
@@ -830,7 +901,8 @@ export class ProposalsService {
               reason: params.reason,
               lotId: locked.lot_id,
               lotCode: lot.lot_code,
-              actionType: locked.action_type,
+              actionType: params.actionType ?? locked.action_type,
+              originalActionType: locked.action_type,
               onHandAtDecision: currentOnHand.toString(),
             },
           });
@@ -841,7 +913,7 @@ export class ProposalsService {
       );
 
       const ctx = this.extractDetailContext(updatedRecord);
-      return this.withPlan(ctx.detail, ctx.latestLlmRow);
+      return this.withPlan(ctx.detail, ctx.latestLlmRow, ctx.executionPlan);
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         throw new ConflictException('Đề xuất đã có quyết định');

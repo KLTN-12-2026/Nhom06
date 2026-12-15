@@ -657,6 +657,8 @@ model TreatmentExecution {
   startedAt         DateTime? @map("started_at") @db.Timestamptz(6)
   completedAt       DateTime? @map("completed_at") @db.Timestamptz(6)
   note              String?   @db.Text
+  /// Kế hoạch thực hiện chốt lúc phê duyệt (D-030), không đổi theo ngày
+  plan              Json?     @db.JsonB
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   proposal        TreatmentProposal          @relation(fields: [proposalId], references: [id], onDelete: Restrict, onUpdate: Cascade)
