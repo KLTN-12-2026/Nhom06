@@ -21,6 +21,7 @@ import { useOutboundReceiptsQuery } from '@/features/outbound/hooks';
 import { ApiError } from '@/lib/api';
 import {
   formatDateTime,
+  formatDateVi,
   formatEstimatedQuantity,
   formatProductLabel,
   formatQuantity,
@@ -305,6 +306,25 @@ export function ExecutionResultDialog({
               {formatProductLabel(execution.product.code, execution.product.name)}
             </DialogDescription>
           </DialogHeader>
+
+          {execution.plan && execution.plan.steps.length > 0 && (
+            <div className="rounded-lg border border-border p-3 text-xs" data-testid="execution-plan">
+              <div className="font-medium text-[var(--text)]">Kế hoạch đã duyệt</div>
+              <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-[var(--text)]">
+                {execution.plan.steps.map((step) => (
+                  <li key={step.order}>
+                    {step.actionLabel}
+                    {step.agencyName ? `: ${step.agencyName}` : ''} ·{' '}
+                    <span className="tabular-nums">
+                      {formatEstimatedQuantity(step.qty)} {execution.product.unit}
+                      {step.deadline ? `, trước ${formatDateVi(step.deadline)}` : ''}
+                      {step.discountPct !== null ? `, giảm tối đa ${step.discountPct}%` : ''}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-[var(--surface-muted)] p-3 text-xs sm:grid-cols-3">
             <div>

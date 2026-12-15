@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { PageHeader } from '@/components/common/PageHeader';
 import { RiskLevelBadge } from '@/components/common/RiskStatusBadge';
@@ -19,7 +20,8 @@ import { ProposalDecisionCard } from '../components/ProposalDecisionCard';
 import { ProposalExplanationBlock } from '../components/ProposalExplanationBlock';
 import { ProposalPlanCard } from '../components/ProposalPlanCard';
 import { formatRemainingDaysText, PROPOSAL_STATUS_META } from '../constants';
-import { useExplainProposalMutation, useProposalDetailQuery } from '../hooks';
+import { useExplainProposalMutation, usePlanPreviewQuery, useProposalDetailQuery } from '../hooks';
+import { type ProposalActionType } from '../types';
 
 export function ProposalDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
@@ -30,6 +32,13 @@ export function ProposalDetailPage() {
   const explainMutation = useExplainProposalMutation(id);
 
   const proposal = detailQuery.data;
+  // Phương án quản lý chọn trước khi duyệt (D-030); null = theo quy tắc. Chỉ có ý nghĩa khi đang chờ duyệt
+  const [chosenAction, setChosenAction] = useState<ProposalActionType | null>(null);
+  const previewAction =
+    proposal && proposal.status === 'pending' && chosenAction && chosenAction !== proposal.actionType
+      ? chosenAction
+      : null;
+  const planPreviewQuery = usePlanPreviewQuery(id, previewAction);
   const canRunExplain = hasPermission('analysis.run');
   const canViewLlmInput = hasPermission('proposals.approve') || hasPermission('users.manage');
 
@@ -197,7 +206,11 @@ export function ProposalDetailPage() {
           <div className="mt-6">
             {/* Đề xuất đã từ chối / hoàn thành thì kế hoạch không còn ý nghĩa */}
             {proposal.status !== 'rejected' && proposal.status !== 'completed' && (
-              <ProposalPlanCard plan={proposal.plan ?? null} />
+              <ProposalPlanCard
+                plan={previewAction ? (planPreviewQuery.data ?? null) : (proposal.plan ?? null)}
+                isPreview={Boolean(previewAction)}
+                isLoading={Boolean(previewAction) && planPreviewQuery.isLoading}
+              />
             )}
           </div>
         </div>
@@ -207,6 +220,8 @@ export function ProposalDetailPage() {
           <ProposalDecisionCard
             proposal={proposal}
             onConflictRefresh={() => void detailQuery.refetch()}
+            chosenAction={previewAction ?? proposal.actionType}
+            onChosenActionChange={setChosenAction}
           />
 
           <Card>
