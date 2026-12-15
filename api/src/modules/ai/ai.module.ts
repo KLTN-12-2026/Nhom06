@@ -12,6 +12,7 @@ import { LLM_PROVIDER_TOKEN, LlmProvider } from './proposals/llm/llm-provider.in
 import { FALLBACK_RETRY_DELAYS_MS, FallbackLlmProvider } from './proposals/llm/fallback.provider';
 import { MockProvider } from './proposals/llm/mock.provider';
 import { NoneProvider } from './proposals/llm/none.provider';
+import { AnthropicProvider } from './proposals/llm/anthropic.provider';
 import { OpenAiCompatibleProvider } from './proposals/llm/openai-compatible.provider';
 import { ProposalsController } from './proposals/proposals.controller';
 import { ProposalPlanService } from './proposals/proposal-plan.service';
@@ -40,12 +41,17 @@ export function createLlmProvider(configService: ConfigService): LlmProvider {
   if (provider === 'mock') {
     return new MockProvider();
   }
-  if (provider === 'openai_compatible') {
-    const primary = new OpenAiCompatibleProvider({
+  if (provider === 'openai_compatible' || provider === 'anthropic') {
+    const primaryConfig = {
       baseUrl: configService.get<string>('LLM_BASE_URL') ?? '',
       apiKey: configService.get<string>('LLM_API_KEY') ?? '',
       model: configService.get<string>('LLM_MODEL') ?? '',
-    });
+    };
+    // anthropic: Claude qua Messages API (SDK chính thức); nhánh dự phòng vẫn là dịch vụ chuẩn OpenAI
+    const primary: LlmProvider =
+      provider === 'anthropic'
+        ? new AnthropicProvider(primaryConfig)
+        : new OpenAiCompatibleProvider(primaryConfig);
 
     const fallbackBaseUrl = (configService.get<string>('LLM_FALLBACK_BASE_URL') ?? '').trim();
     const fallbackModel = (configService.get<string>('LLM_FALLBACK_MODEL') ?? '').trim();

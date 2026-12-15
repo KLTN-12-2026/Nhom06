@@ -58,8 +58,8 @@ export class EnvironmentVariables {
   CORS_ORIGIN?: string = 'http://localhost:5173';
 
   @IsOptional()
-  @IsIn(['none', 'mock', 'openai_compatible'])
-  LLM_PROVIDER?: 'none' | 'mock' | 'openai_compatible' = 'none';
+  @IsIn(['none', 'mock', 'openai_compatible', 'anthropic'])
+  LLM_PROVIDER?: 'none' | 'mock' | 'openai_compatible' | 'anthropic' = 'none';
 
   @IsOptional()
   @IsString()
