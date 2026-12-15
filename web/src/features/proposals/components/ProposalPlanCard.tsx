@@ -5,12 +5,10 @@ import { type ProposalPlan, type ProposalPlanStep } from '../types';
 
 interface ProposalPlanCardProps {
   plan: ProposalPlan | null;
+  /** Đang xem trước kế hoạch cho phương án khác (chưa duyệt) */
+  isPreview?: boolean;
+  isLoading?: boolean;
 }
-
-const SOURCE_TEXT: Record<ProposalPlan['source'], string> = {
-  llm: 'Do AI soạn từ số liệu hệ thống, đã qua kiểm tra.',
-  rule: 'Do hệ thống lập từ số liệu theo quy tắc.',
-};
 
 function formatPct(value: number): string {
   return `${value.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`;
@@ -27,7 +25,14 @@ function StepMeta({ step, unit }: { step: ProposalPlanStep; unit: string }) {
  * Thẻ "Kế hoạch thực hiện gợi ý" (D-030): phương án trả lời "làm gì", kế hoạch trả lời "làm thế nào"
  * (cho ai, bao nhiêu, trước ngày nào). Kèm số liệu đã dùng để quản lý đối chiếu.
  */
-export function ProposalPlanCard({ plan }: ProposalPlanCardProps) {
+export function ProposalPlanCard({ plan, isPreview = false, isLoading = false }: ProposalPlanCardProps) {
+  if (isLoading) {
+    return (
+      <Card data-testid="proposal-plan-card">
+        <CardContent className="p-6 text-sm text-[var(--text-muted)]">Đang lập kế hoạch cho phương án đã chọn...</CardContent>
+      </Card>
+    );
+  }
   if (!plan) return null;
   const { facts } = plan;
   const unit = facts.unit;
@@ -35,7 +40,9 @@ export function ProposalPlanCard({ plan }: ProposalPlanCardProps) {
   return (
     <Card data-testid="proposal-plan-card">
       <CardHeader className="flex flex-col gap-1 border-b border-border px-4 py-4 sm:px-6">
-        <CardTitle className="text-lg font-semibold">Kế hoạch thực hiện gợi ý</CardTitle>
+        <CardTitle className="text-lg font-semibold">
+          {isPreview ? 'Kế hoạch cho phương án đã chọn (xem trước)' : 'Kế hoạch thực hiện gợi ý'}
+        </CardTitle>
         <p className="text-sm text-[var(--text-muted)]">{plan.summary}</p>
       </CardHeader>
 
@@ -70,11 +77,6 @@ export function ProposalPlanCard({ plan }: ProposalPlanCardProps) {
             </li>
           ))}
         </ol>
-
-        <p className="border-t border-border pt-3 text-xs text-[var(--text-muted)]">
-          {SOURCE_TEXT[plan.source]} Kế hoạch chỉ là gợi ý: phê duyệt không tự tạo phiếu xuất hay đổi
-          tồn kho.
-        </p>
 
         <details className="group border-t border-border pt-4">
           <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm text-[var(--text-muted)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--info)] [&::-webkit-details-marker]:hidden">

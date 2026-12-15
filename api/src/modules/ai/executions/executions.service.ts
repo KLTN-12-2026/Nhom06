@@ -35,6 +35,7 @@ import { CreateExecutionDisposalDto } from './dto/create-execution-disposal.dto'
 import { LinkExecutionOutboundDto } from './dto/link-execution-outbound.dto';
 import { ListExecutionsQueryDto } from './dto/list-executions-query.dto';
 import { RecordExecutionUpdateDto } from './dto/record-execution-update.dto';
+import { ProposalPlan } from '../proposals/domain/plan';
 
 export interface LinkedOutboundRef {
   id: string;
@@ -103,6 +104,8 @@ export interface ExecutionDetailResponse {
   linkedOutbound: LinkedOutboundRef | null;
   linkedOutbounds: LinkedOutboundRef[];
   updates: ExecutionUpdateItemResponse[];
+  /** Kế hoạch thực hiện chốt lúc phê duyệt (D-030) */
+  plan: ProposalPlan | null;
 }
 
 export interface ExecutionsKpiResponse {
@@ -156,6 +159,7 @@ const EXECUTION_SELECT = {
   plannedQty: true,
   actualQty: true,
   note: true,
+  plan: true,
   startedAt: true,
   completedAt: true,
   createdAt: true,
@@ -360,6 +364,10 @@ function toExecutionDetail(record: ExecutionRecord): ExecutionDetailResponse {
     startedAt: record.startedAt ? record.startedAt.toISOString() : null,
     completedAt: record.completedAt ? record.completedAt.toISOString() : null,
     createdAt: record.createdAt.toISOString(),
+    plan:
+      record.plan && typeof record.plan === 'object' && !Array.isArray(record.plan)
+        ? (record.plan as unknown as ProposalPlan)
+        : null,
     proposal: {
       id: record.proposal.id,
       actionType,

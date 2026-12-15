@@ -2,12 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   approveProposal,
   explainProposal,
+  fetchPlanPreview,
   getProposalDetail,
   getProposals,
   getProposalsSummary,
   type ListProposalsParams,
   rejectProposal,
 } from './api';
+import { type ProposalActionType } from './types';
 
 export const PROPOSALS_QUERY_KEYS = {
   all: ['proposals'] as const,
@@ -60,7 +62,8 @@ export function useApproveProposalMutation(id: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: { note?: string | null }) => approveProposal(id, payload),
+    mutationFn: (payload: { note?: string | null; actionType?: ProposalActionType }) =>
+      approveProposal(id, payload),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: PROPOSALS_QUERY_KEYS.detail(id) }),
@@ -84,5 +87,14 @@ export function useRejectProposalMutation(id: string) {
         queryClient.invalidateQueries({ queryKey: PROPOSALS_QUERY_KEYS.summary() }),
       ]);
     },
+  });
+}
+
+/** Kế hoạch xem trước khi quản lý chọn phương án khác trước lúc duyệt (D-030) */
+export function usePlanPreviewQuery(id: string, actionType: ProposalActionType | null) {
+  return useQuery({
+    queryKey: ['proposals', 'plan-preview', id, actionType],
+    queryFn: () => fetchPlanPreview(id, actionType!),
+    enabled: Boolean(id && actionType),
   });
 }
