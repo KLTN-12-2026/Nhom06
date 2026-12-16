@@ -9,4 +9,11 @@ EXPOSE 5173
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
 
 FROM dev AS builder
+ARG VITE_API_URL=/api
+ARG VITE_COMPANY_NAME
+ARG VITE_WAREHOUSE_NAME
 RUN npm run build
+
+FROM caddy:2-alpine AS prod
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY --from=builder /app/dist /srv

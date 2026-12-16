@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # Node
 node_modules/
@@ -29,9 +30,6 @@ ml/data/raw/
 .idea/
 .DS_Store
 *.log
-
-# Claude Code local settings
-.claude/settings.local.json
 
 # Playwright E2E artifacts (ảnh chụp màn hình, báo cáo HTML, trace)
 e2e/artifacts/
