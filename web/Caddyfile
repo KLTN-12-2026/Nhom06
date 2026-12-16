@@ -1,0 +1,22 @@
+# Caddy cho bản production: phục vụ web đã build và chuyển /api sang service api.
+# SITE_ADDRESS là tên miền thì Caddy tự xin và gia hạn chứng chỉ HTTPS (Let's Encrypt).
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		root * /srv
+		# Ứng dụng một trang: đường dẫn nào không phải file thì trả index.html cho React Router
+		try_files {path} /index.html
+		file_server
+	}
+
+	# File trong /assets có mã băm trong tên nên cache lâu được; index.html thì không cache
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	@html path / /index.html
+	header @html Cache-Control "no-cache"
+}

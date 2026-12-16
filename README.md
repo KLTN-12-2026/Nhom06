@@ -24,6 +24,8 @@ docker compose up -d --build
 - API: http://localhost:3000/api/docs
 - ML: http://localhost:8000/docs
 
+Deploy lên VPS: xem [DEPLOY.md](DEPLOY.md).
+
 ## Demo
 
 ### 1. Dựng dữ liệu demo (neo theo ngày hiện tại)
