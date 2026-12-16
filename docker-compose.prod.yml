@@ -50,7 +50,7 @@ services:
         VITE_WAREHOUSE_NAME: ${VITE_WAREHOUSE_NAME}
     restart: unless-stopped
     environment:
-      SITE_ADDRESS: ${SITE_ADDRESS}
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
     ports:
       - "80:80"
       - "443:443"
