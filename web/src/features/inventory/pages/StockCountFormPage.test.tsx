@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type ReactNode, useMemo, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type PageHeaderConfig, PageHeaderContext } from '@/app/page-header-context';
 import { ToastProvider } from '@/components/common/ToastProvider';
 import { AuthProvider } from '@/features/auth/AuthContext';
 import { type AuthUser } from '@/features/auth/types';
@@ -61,20 +63,36 @@ const LOTS_FIXTURE = {
   ],
 };
 
-function renderForm() {
+/** Giống AppLayout: nút của trang được vẽ ở header chung, nằm ngoài thẻ form của trang. */
+function LayoutHeaderHarness({ children }: { children: ReactNode }) {
+  const [header, setHeader] = useState<PageHeaderConfig | null>(null);
+  const value = useMemo(() => ({ hasLayoutHeader: true, setHeader }), []);
+  return (
+    <PageHeaderContext.Provider value={value}>
+      <header>{header?.actions}</header>
+      <main>{children}</main>
+    </PageHeaderContext.Provider>
+  );
+}
+
+function renderForm({ withLayoutHeader = false } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+
+  const routes = (
+    <Routes>
+      <Route path="/stock-counts/new" element={<StockCountFormPage mode="create" />} />
+      <Route path="/stock-counts/:id" element={<div>Chi tiết phiếu kiểm kê mới</div>} />
+    </Routes>
+  );
 
   return render(
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <AuthProvider>
           <MemoryRouter initialEntries={['/stock-counts/new']}>
-            <Routes>
-              <Route path="/stock-counts/new" element={<StockCountFormPage mode="create" />} />
-              <Route path="/stock-counts/:id" element={<div>Chi tiết phiếu kiểm kê mới</div>} />
-            </Routes>
+            {withLayoutHeader ? <LayoutHeaderHarness>{routes}</LayoutHeaderHarness> : routes}
           </MemoryRouter>
         </AuthProvider>
       </ToastProvider>
@@ -92,9 +110,7 @@ describe('StockCountFormPage (AC8)', () => {
     localStorage.clear();
   });
 
-  it('tự tính chênh lệch khi nhập số đếm, bắt buộc lý do khi lệch và chặn số đếm âm', async () => {
-    const postSpy = vi.fn();
-
+  function mockApi(postSpy: ReturnType<typeof vi.fn>) {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input);
       if (url.endsWith('/auth/me')) {
@@ -113,6 +129,11 @@ describe('StockCountFormPage (AC8)', () => {
       }
       throw new Error(`Unexpected fetch: ${url}`);
     });
+  }
+
+  it('tự tính chênh lệch khi nhập số đếm, bắt buộc lý do khi lệch và chặn số đếm âm', async () => {
+    const postSpy = vi.fn();
+    mockApi(postSpy);
 
     const user = userEvent.setup();
     renderForm();
@@ -157,6 +178,34 @@ describe('StockCountFormPage (AC8)', () => {
     expect(postSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         items: [{ lotId: 'lot-a', countedQty: '8', reason: 'Hư hỏng 2 thùng' }],
+      }),
+    );
+  });
+
+  it('nút Lưu phiếu nháp ở header của layout (ngoài thẻ form) vẫn gửi được phiếu', async () => {
+    const postSpy = vi.fn();
+    mockApi(postSpy);
+
+    const user = userEvent.setup();
+    renderForm({ withLayoutHeader: true });
+
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: /SP001 - L261123A/ })).toBeInTheDocument();
+    });
+
+    await user.selectOptions(screen.getByLabelText('Lô hàng dòng 1'), 'lot-a');
+    await user.type(screen.getByLabelText('Số đếm dòng 1'), '10');
+
+    const saveButton = screen.getByRole('button', { name: 'Lưu phiếu nháp' });
+    expect(saveButton.closest('form')).toBeNull();
+    await user.click(saveButton);
+
+    await waitFor(() => {
+      expect(screen.getByText('Chi tiết phiếu kiểm kê mới')).toBeInTheDocument();
+    });
+    expect(postSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [{ lotId: 'lot-a', countedQty: '10', reason: null }],
       }),
     );
   });

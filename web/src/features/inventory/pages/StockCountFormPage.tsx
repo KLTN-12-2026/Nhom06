@@ -29,6 +29,7 @@ import {
 import { type InventoryLotItem } from '../types';
 
 const QTY_REGEX = /^\d+(\.\d{1,3})?$/;
+const STOCK_COUNT_FORM_ID = 'stock-count-form';
 const DATETIME_LOCAL_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 function getNowVnDatetimeLocal(now: Date = new Date()): string {
@@ -351,7 +352,12 @@ export function StockCountFormPage({ mode }: StockCountFormPageProps) {
   }
 
   return (
-    <form onSubmit={(e) => void onSubmit(e)} noValidate className="space-y-6">
+    <form
+      id={STOCK_COUNT_FORM_ID}
+      onSubmit={(e) => void onSubmit(e)}
+      noValidate
+      className="space-y-6"
+    >
       <PageHeader
         title={
           isEdit
@@ -364,7 +370,8 @@ export function StockCountFormPage({ mode }: StockCountFormPageProps) {
             <Button type="button" variant="outline" asChild>
               <Link to={isEdit && id ? `/stock-counts/${id}` : '/stock-counts'}>Quay lại</Link>
             </Button>
-            <Button type="submit" disabled={isPending}>
+            {/* Nút nằm ở header của layout (ngoài thẻ form) nên phải gắn form qua thuộc tính form */}
+            <Button type="submit" form={STOCK_COUNT_FORM_ID} disabled={isPending}>
               {isPending
                 ? 'Đang lưu...'
                 : isEdit
