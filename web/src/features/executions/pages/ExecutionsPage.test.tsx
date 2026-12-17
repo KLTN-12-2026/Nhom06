@@ -363,6 +363,59 @@ describe('ExecutionsPage — Theo dõi thực hiện & Dialog Ghi kết quả (T
     });
   });
 
+  it('Lập phiếu hủy vượt tồn lô: báo lỗi ngay, không mở hộp thoại xác nhận, không gọi /disposal', async () => {
+    const disposeExec = makeExecution({
+      id: 'exec-disp',
+      plannedQty: '44.000',
+      remainingQty: '44.000',
+      proposal: {
+        id: 'prop-disp',
+        actionType: 'DISPOSE',
+        actionLabel: 'Loại bỏ và lập biên bản huỷ',
+        status: 'approved',
+        proposedQty: '44.000',
+      },
+      lot: {
+        id: 'lot-exp',
+        lotCode: 'L26100101',
+        expiryDate: '2026-11-10',
+        status: 'active',
+        currentOnHandQty: '44.000',
+      },
+    });
+    const disposalCalls: unknown[] = [];
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith('/executions/exec-disp/disposal') && init?.method === 'POST') {
+        disposalCalls.push(JSON.parse(String(init.body ?? '{}')));
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => makeListResponse([disposeExec]),
+      } as Response;
+    });
+
+    const user = userEvent.setup();
+    renderExecutionsPage();
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Ghi kết quả' })).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: 'Ghi kết quả' }));
+
+    const qtyInput = screen.getByLabelText(/Số lượng xuất/);
+    await user.clear(qtyInput);
+    await user.type(qtyInput, '50');
+    await user.click(screen.getByRole('button', { name: 'Lập phiếu hủy' }));
+
+    expect(screen.getByText('Số lượng xuất (50) vượt tồn hiện tại của lô (44)')).toBeInTheDocument();
+    expect(screen.queryByText(/Tồn lô L26100101 sẽ giảm/i)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Lập phiếu hủy' })).toHaveLength(1);
+    expect(disposalCalls).toEqual([]);
+  });
+
   it('T-019 AC2: số KPI dùng cỡ chữ text-4xl chuẩn DESIGN.md và ngày duyệt hiển thị đúng múi giờ Asia/Ho_Chi_Minh', async () => {
     // 2026-11-22T20:00:00.000Z = 23/11/2026 03:00 theo giờ Việt Nam (UTC+7)
     const lateUtcItem = makeExecution({
