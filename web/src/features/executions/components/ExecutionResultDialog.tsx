@@ -240,6 +240,13 @@ export function ExecutionResultDialog({
       setDisposalError('Số lượng xuất phải lớn hơn 0 và tối đa 3 chữ số thập phân.');
       return;
     }
+    // Chặn sớm trước hộp thoại xác nhận; backend vẫn kiểm tra lại trong transaction.
+    if (Number(trimmed) > Number(execution.lot.currentOnHandQty)) {
+      setDisposalError(
+        `Số lượng xuất (${trimmed}) vượt tồn hiện tại của lô (${formatQuantity(execution.lot.currentOnHandQty)})`,
+      );
+      return;
+    }
     setDisposalError(null);
     setConfirmDisposalOpen(true);
   };
